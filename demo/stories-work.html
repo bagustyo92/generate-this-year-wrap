@@ -1,0 +1,48 @@
+<style>
+/* Concept: a city transit map. Lines are work themes, stations are months, signage type. */
+:root { --yw-room: #10243e; --yw-room-ink: #fff; }
+.story { background: #eef1f0; color: #10243e; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; --yw-ink: #10243e; }
+.story svg { position: absolute; left: 0; top: 0; width: 360px; height: 640px; }
+.story h2, .story p { position: absolute; margin: 0; }
+.story h2 { font-weight: 700; letter-spacing: -.035em; line-height: .98; }
+.txt { font-size: 17px; line-height: 1.38; }
+.navy { background: #10243e; color: #fff; --yw-ink: #fff; }
+.blue { background: #0060ad; color: #fff; --yw-ink: #fff; }
+.yellow { background: #ffb81c; }
+.line { fill: none; stroke-width: 14; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1400; animation: draw 1.6s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 1400; } }
+.stop { position: absolute; left: 0; right: 0; height: 40px; display: flex; align-items: center; font-size: 15px; }
+.stop b { width: 92px; padding-left: 22px; font-weight: 600; }
+.stop i { height: 16px; min-width: 16px; border-radius: 8px; background: #e4002b; }
+.stop span { margin-left: 8px; }
+.board { position: absolute; left: 22px; right: 22px; border-top: 2px solid #ffb81c; padding: 12px 0; display: flex; justify-content: space-between; font: 500 19px/1.2 ui-monospace, Menlo, Consolas, monospace; color: #ffb81c; }
+</style>
+<section class="story" data-title="Peta">
+<svg viewBox="0 0 360 640" aria-hidden="true"><path class="line" stroke="#e4002b" d="M-20 330H120L200 410V660"/><path class="line" stroke="#0072ce" d="M380 300H260L150 410V660"/><path class="line" stroke="#00965e" d="M-20 520H90L170 440 250 520H380"/><g fill="#fff" stroke="#10243e" stroke-width="5"><circle cx="175" cy="386" r="15"/><circle cx="60" cy="330" r="9"/><circle cx="310" cy="300" r="9"/><circle cx="60" cy="520" r="9"/><circle cx="300" cy="520" r="9"/></g></svg>
+<h2 style="left:22px;top:46px;font-size:66px">Jalur<br>kerja<br>2026</h2><p class="txt" style="left:22px;top:256px;width:210px">Semua kereta lewat meja kamu.</p></section>
+<section class="story blue" data-title="Penumpang">
+<h2 style="left:22px;top:300px;font-size:116px">{{human.prompts}}</h2>
+<p class="txt" style="left:22px;top:420px;width:280px;font-size:22px">prompt naik dari {{human.chats}} obrolan.</p>
+<svg viewBox="0 0 360 640" aria-hidden="true"><path class="line" stroke="#ffb81c" d="M40 -20V180L110 250H380"/><g fill="#fff"><circle cx="40" cy="90" r="6"/><circle cx="40" cy="150" r="6"/><circle cx="180" cy="250" r="6"/><circle cx="260" cy="250" r="6"/></g></svg>
+<p class="txt" style="left:80px;top:70px;width:240px">{{human.active_days}} hari aktif. Kereta pertama {{human.first_day|date}}.</p></section>
+<section class="story" data-title="Tiga jalur">
+<h2 style="left:22px;top:46px;font-size:44px">Tiga jalur yang paling sering dilewati</h2>
+<svg viewBox="0 0 360 640" aria-hidden="true"><path class="line" stroke="#e4002b" d="M-20 270H380"/><path class="line" stroke="#0072ce" d="M-20 390H380"/><path class="line" stroke="#00965e" d="M-20 510H380"/><g fill="#fff" stroke="#10243e" stroke-width="5"><circle cx="40" cy="270" r="11"/><circle cx="90" cy="390" r="11"/><circle cx="140" cy="510" r="11"/></g></svg>
+<p style="left:28px;top:212px;font-size:27px;font-weight:700">Payroll</p><p class="txt" style="left:28px;top:290px">Slip gaji jadi enak dibaca.</p>
+<p style="left:78px;top:332px;font-size:27px;font-weight:700">Laporan</p><p class="txt" style="left:78px;top:410px">Totalnya akhirnya akur.</p>
+<p style="left:128px;top:452px;font-size:27px;font-weight:700">Pengajuan cuti</p><p class="txt" style="left:128px;top:530px;width:210px">Formulirnya lebih pendek dari cutinya.</p></section>
+<section class="story" data-title="Jadwal setahun"><h2 style="left:22px;top:46px;font-size:40px">{{top.month.month|month}} jam sibuk sepanjang bulan</h2><div class="stop" style="top:140px"><b>Jan</b><i style="width:calc({{months.0.share_of_top|raw}}px * 1.9)"></i><span>{{months.0.prompts}}</span></div><div class="stop" style="top:175px"><b>Feb</b><i style="width:calc({{months.1.share_of_top|raw}}px * 1.9)"></i><span>{{months.1.prompts}}</span></div><div class="stop" style="top:210px"><b>Mar</b><i style="width:calc({{months.2.share_of_top|raw}}px * 1.9)"></i><span>{{months.2.prompts}}</span></div><div class="stop" style="top:245px"><b>Apr</b><i style="width:calc({{months.3.share_of_top|raw}}px * 1.9)"></i><span>{{months.3.prompts}}</span></div><div class="stop" style="top:280px"><b>Mei</b><i style="width:calc({{months.4.share_of_top|raw}}px * 1.9)"></i><span>{{months.4.prompts}}</span></div><div class="stop" style="top:315px"><b>Jun</b><i style="width:calc({{months.5.share_of_top|raw}}px * 1.9)"></i><span>{{months.5.prompts}}</span></div><div class="stop" style="top:350px"><b>Jul</b><i style="width:calc({{months.6.share_of_top|raw}}px * 1.9)"></i><span>{{months.6.prompts}}</span></div><div class="stop" style="top:385px"><b>Agu</b><i style="width:calc({{months.7.share_of_top|raw}}px * 1.9)"></i><span>{{months.7.prompts}}</span></div><div class="stop" style="top:420px"><b>Sep</b><i style="width:calc({{months.8.share_of_top|raw}}px * 1.9)"></i><span>{{months.8.prompts}}</span></div><div class="stop" style="top:455px"><b>Okt</b><i style="width:calc({{months.9.share_of_top|raw}}px * 1.9)"></i><span>{{months.9.prompts}}</span></div><div class="stop" style="top:490px"><b>Nov</b><i style="width:calc({{months.10.share_of_top|raw}}px * 1.9)"></i><span>{{months.10.prompts}}</span></div><div class="stop" style="top:525px"><b>Des</b><i style="width:calc({{months.11.share_of_top|raw}}px * 1.9)"></i><span>{{months.11.prompts}}</span></div></section>
+<section class="story navy" data-title="Papan berangkat">
+<h2 style="left:22px;top:46px;font-size:46px">Papan keberangkatan</h2>
+<div class="board" style="top:190px"><span>Paling ramai</span><span>{{top.hour.hour|hour}}</span></div>
+<div class="board" style="top:250px"><span>Hari favorit</span><span>{{top.weekday.weekday|weekday}}</span></div>
+<div class="board" style="top:310px"><span>Beruntun</span><span>{{human.longest_streak.days}} hari</span></div>
+<div class="board" style="top:370px"><span>Commit</span><span>{{commits.total}}</span></div>
+<div class="board" style="top:430px;border-bottom:2px solid #ffb81c"><span>Akhir pekan</span><span>{{weekend.prompts}}</span></div>
+<p class="txt" style="left:22px;top:510px;width:300px">Akhir pekan nggak ada kereta. Pertahankan.</p></section>
+<section class="story yellow" data-title="Kereta tanpa masinis">
+<svg viewBox="0 0 360 640" aria-hidden="true"><g><rect x="-30" y="350" width="300" height="130" rx="26" fill="#10243e"/><path d="M200 350h44c40 0 66 60 66 130H200Z" fill="#10243e"/><g fill="#eef1f0"><rect x="18" y="378" width="46" height="42" rx="6"/><rect x="80" y="378" width="46" height="42" rx="6"/><rect x="142" y="378" width="46" height="42" rx="6"/><path d="M216 378h26c18 0 30 20 36 42h-62Z"/></g><rect y="486" width="360" height="10" fill="#10243e"/></g></svg>
+<h2 style="left:22px;top:46px;font-size:100px">{{agents.sessions}}</h2><p class="txt" style="left:22px;top:160px;width:300px;font-size:21px">sesi agent jalan tanpa masinis. Dicatat terpisah dari prompt kamu.</p></section>
+<section class="story" data-title="Stasiun akhir">
+<svg viewBox="0 0 360 640" aria-hidden="true"><path class="line" stroke="#e4002b" d="M60 -20V400H380"/><path class="line" stroke="#0072ce" d="M84 -20V376H380"/><path class="line" stroke="#00965e" d="M108 -20V352H380"/><rect x="38" y="330" width="92" height="92" rx="46" fill="#fff" stroke="#10243e" stroke-width="7"/></svg>
+<h2 style="left:140px;top:120px;font-size:52px">Stasiun<br>akhir.</h2><p class="txt" style="left:38px;top:450px;width:280px;font-size:20px">Slip gaji rapi, laporan akur, cuti gampang diajukan. Sekarang giliran kamu yang cuti.</p></section>

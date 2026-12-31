@@ -1,0 +1,32 @@
+/* Themed from story CSS: set --yw-ink, --yw-room and --yw-radius on .story or :root. */
+html, body { margin: 0; background: var(--yw-room, #17181a); }
+.yw-on, .yw-on body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+#yw { display: grid; justify-content: center; gap: 24px; }
+.yw-on #yw { position: fixed; inset: 0; display: grid; place-items: center; gap: 0; }
+.yw-frame { position: relative; overflow: hidden; width: var(--yw-w); height: var(--yw-h); outline: none;
+  background: var(--yw-room, #17181a); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation; }
+.yw-desk .yw-frame { border-radius: 34px; box-shadow: 0 0 0 9px #050505, 0 0 0 10px #55585e; }
+.yw-cell { position: absolute; left: 0; top: 0; width: var(--yw-w); height: var(--yw-h); overflow: hidden;
+  display: none; padding: 0; border: 0; }
+.yw-cell.yw-now { display: block; }
+.yw-scale { width: 360px; height: 640px; transform-origin: 0 0; transform: scale(var(--yw-s)); }
+.yw-bars { position: absolute; z-index: 3; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top));
+  display: flex; gap: 4px; color: var(--yw-ink-now, #fff); pointer-events: none; }
+.yw-bars i { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: rgba(127, 127, 127, .45); }
+.yw-bars b { display: block; height: 100%; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
+.yw-paused .story, .yw-paused .story *, .yw-paused .story *::before, .yw-paused .story *::after {
+  animation-play-state: paused !important; }
+.yw-grid .yw-cell { display: block; width: var(--yw-gw); height: var(--yw-gh); border-radius: 8px; cursor: pointer;
+  transform: translate(var(--yw-x), var(--yw-y)); outline: 1px solid rgba(127, 127, 127, .4); }
+.yw-grid .yw-cell:focus-visible { outline: 3px solid var(--yw-ink-now, #fff); outline-offset: 2px; }
+.yw-grid .yw-scale { transform: scale(var(--yw-gs)); pointer-events: none; }
+.yw-grid .story, .yw-grid .story *, .yw-grid .story *::before, .yw-grid .story *::after {
+  animation: none !important; transition: none !important; }
+.yw-head { display: none; position: absolute; z-index: 2; left: 16px; right: 16px; top: 26px; margin: 0;
+  font: 700 18px/1.2 system-ui, sans-serif; color: var(--yw-ink-now, #fff); }
+.yw-grid .yw-head { display: block; }
+.yw-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) {
+  .story, .story *, .story *::before, .story *::after { animation: none !important; transition: none !important; }
+}
