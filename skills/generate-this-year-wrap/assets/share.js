@@ -19,7 +19,9 @@
     css.textContent = document.getElementById('yw-story-css').textContent +
       '.story,.story *,.story *::before,.story *::after{animation:none!important;transition:none!important}';
     box.appendChild(css);
-    box.appendChild(YW.stories[i].cloneNode(true));
+    var shared = document.querySelector('#yw > svg.shared');
+    if (shared) { box.appendChild(shared.cloneNode(true)); }
+    box.appendChild(YW.stills[i].cloneNode(true));
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 360 640">' +
       '<foreignObject x="0" y="0" width="360" height="640">' + new XMLSerializer().serializeToString(box) +
       '</foreignObject></svg>';

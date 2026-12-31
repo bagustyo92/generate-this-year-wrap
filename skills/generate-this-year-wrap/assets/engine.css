@@ -18,15 +18,25 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
 .yw-paused .story, .yw-paused .story *, .yw-paused .story *::before, .yw-paused .story *::after {
   animation-play-state: paused !important; }
 .yw-grid .yw-cell { display: block; width: var(--yw-gw); height: var(--yw-gh); border-radius: 8px; cursor: pointer;
-  transform: translate(var(--yw-x), var(--yw-y)); outline: 1px solid rgba(127, 127, 127, .4); }
+  transform: translate(var(--yw-x), var(--yw-y)) rotate(calc(var(--yw-tilt, 0deg) * var(--yw-turn)));
+  box-shadow: 0 0 0 var(--yw-edge, 0px) var(--yw-edge-ink, #fff), 0 4px 14px rgba(0, 0, 0, .3);
+  animation: yw-deal .5s calc(var(--i) * 45ms) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes yw-deal { from { opacity: 0; translate: 0 60px; scale: .6; } }
+.yw-grid .yw-cell:hover { z-index: 2; scale: 1.06; }
 .yw-grid .yw-cell:focus-visible { outline: 3px solid var(--yw-ink-now, #fff); outline-offset: 2px; }
 .yw-grid .yw-scale { transform: scale(var(--yw-gs)); pointer-events: none; }
+/* The backdrop may move, the thumbnails do not. */
 .yw-grid .story, .yw-grid .story *, .yw-grid .story *::before, .yw-grid .story *::after {
   animation: none !important; transition: none !important; }
 .yw-head { display: none; position: absolute; z-index: 2; left: 16px; right: 16px; top: 26px; margin: 0;
-  font: 700 18px/1.2 system-ui, sans-serif; color: var(--yw-ink-now, #fff); }
+  font: 700 var(--yw-room-size, 22px)/1.1 var(--yw-room-font, system-ui, sans-serif); color: var(--yw-ink-now, #fff); }
 .yw-grid .yw-head { display: block; }
+.yw-back { display: none; position: absolute; left: 0; top: 0; }
+.yw-grid .yw-back { display: block; transform: scale(var(--yw-s)); }
+.yw-bit { position: absolute; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+[data-poke]:focus-visible { outline: 3px solid var(--yw-ink-now, #fff); outline-offset: 3px; }
 .yw-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: reduce) {
-  .story, .story *, .story *::before, .story *::after { animation: none !important; transition: none !important; }
+  .story, .story *, .story *::before, .story *::after, .gallery, .gallery *, .yw-grid .yw-cell {
+    animation: none !important; transition: none !important; }
 }

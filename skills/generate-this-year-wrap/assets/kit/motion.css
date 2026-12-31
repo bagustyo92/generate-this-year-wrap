@@ -1,0 +1,63 @@
+/* Motion kit. Base style = finished picture. Put a k- class on a <g> WITHOUT its own transform attribute.
+   --i staggers copies, --d delays, --t sets the duration, --a the amount. */
+.k-blink, .k-bob, .k-sway, .k-breathe, .k-jelly, .k-spin, .k-float, .k-wiggle, .k-pop, .k-drop, .k-rise, .k-grow, .k-left,
+.k-right, .k-peek, .k-stomp, .k-swim, .k-wave, .k-pulse, .k-drip, .k-tada, .k-zoom { transform-box: fill-box; transform-origin: 50% 50%; }
+.k-sway, .k-breathe, .k-grow, .k-stomp { transform-origin: 50% 100%; }
+.k-wave { transform-origin: var(--ox, 0%) var(--oy, 100%); }
+/* Entrances: play once */
+.k-pop { animation: k-pop var(--t, .6s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 40ms)) cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.k-drop { animation: k-drop var(--t, .9s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 25ms)) cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.k-rise { animation: k-rise var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 50ms)) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.k-grow { animation: k-grow var(--t, .8s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.k-left { animation: k-left var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.k-right { animation: k-right var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.k-peek { animation: k-peek var(--t, .8s) var(--d, .6s) cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.k-zoom { animation: k-zoom var(--t, .6s) var(--d, 0s) cubic-bezier(.2, .9, .3, 1) backwards; }
+.k-draw path, path.k-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: k-draw var(--t, 1.6s) var(--d, .2s) ease-out backwards; }
+@keyframes k-pop { from { transform: scale(0) rotate(-25deg); } }
+@keyframes k-drop { from { transform: translateY(-620px); } }
+@keyframes k-rise { from { transform: translateY(300px); } }
+@keyframes k-grow { from { transform: scaleY(0); } }
+@keyframes k-left { from { transform: translateX(-380px); } }
+@keyframes k-right { from { transform: translateX(380px); } }
+@keyframes k-peek { from { transform: translateY(110%); } }
+@keyframes k-zoom { from { transform: scale(2.6); opacity: 0; } }
+@keyframes k-draw { from { stroke-dashoffset: 1; } }
+/* Alive: loop forever */
+.k-blink { animation: k-blink 4.3s calc(var(--i, 0) * -.7s + var(--d, 0s)) infinite; }
+.k-bob { animation: k-bob var(--t, 1.8s) calc(var(--i, 0) * -.23s) ease-in-out infinite alternate; }
+.k-float { animation: k-float var(--t, 5s) calc(var(--i, 0) * -.6s) ease-in-out infinite alternate; }
+.k-sway { animation: k-sway var(--t, 2.4s) calc(var(--i, 0) * -.2s) ease-in-out infinite alternate; }
+.k-breathe { animation: k-breathe var(--t, 1.6s) calc(var(--i, 0) * -.2s) ease-in-out infinite alternate; }
+.k-jelly { animation: k-jelly var(--t, 2.6s) calc(var(--i, 0) * .09s) infinite; }
+.k-wiggle { animation: k-wiggle var(--t, .5s) calc(var(--i, 0) * -.13s) ease-in-out infinite alternate; }
+.k-stomp { animation: k-stomp var(--t, .5s) calc(var(--i, 0) * -.17s) cubic-bezier(.5, 0, .5, 1) infinite alternate; }
+.k-wave { animation: k-wave var(--t, .55s) ease-in-out infinite alternate; }
+.k-spin { animation: k-spin var(--t, 24s) linear infinite; }
+.k-swim { animation: k-swim var(--t, 6s) calc(var(--i, 0) * -.9s) ease-in-out infinite alternate; }
+.k-pulse { animation: k-pulse var(--t, 1s) calc(var(--i, 0) * -.1s) ease-in-out infinite alternate; }
+.k-drip { animation: k-drip var(--t, 1.7s) ease-in infinite; }
+.k-tada { animation: k-tada var(--t, 2.8s) var(--d, 0s) infinite; }
+@keyframes k-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
+@keyframes k-bob { to { transform: translateY(calc(var(--a, 1) * -9px)); } }
+@keyframes k-float { to { transform: translate(calc(var(--a, 1) * 10px), calc(var(--a, 1) * -14px)) rotate(calc(var(--a, 1) * 5deg)); } }
+@keyframes k-sway { from { transform: rotate(calc(var(--a, 1) * -4deg)); } to { transform: rotate(calc(var(--a, 1) * 4deg)); } }
+@keyframes k-breathe { to { transform: scale(1.03, .96); } }
+@keyframes k-jelly { 0%, 60%, 100% { transform: none; } 68% { transform: scale(1.18, .8); } 78% { transform: scale(.86, 1.16) translateY(-6%); } 88% { transform: scale(1.05, .96); } }
+@keyframes k-wiggle { from { transform: rotate(calc(var(--a, 1) * -3deg)); } to { transform: rotate(calc(var(--a, 1) * 3deg)); } }
+@keyframes k-stomp { from { transform: scale(1.06, .92); } to { transform: translateY(calc(var(--a, 1) * -12px)) scale(.97, 1.05); } }
+@keyframes k-wave { from { transform: rotate(calc(var(--a, 1) * -14deg)); } to { transform: rotate(calc(var(--a, 1) * 14deg)); } }
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@keyframes k-swim { from { transform: translateX(calc(var(--a, 1) * -16px)); } to { transform: translateX(calc(var(--a, 1) * 16px)); } }
+@keyframes k-pulse { to { transform: scale(calc(1 + var(--a, 1) * .1)); } }
+@keyframes k-drip { 0% { transform: none; opacity: 1; } 85% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(30px); opacity: 0; } }
+@keyframes k-tada { 0%, 70%, 100% { transform: none; } 76% { transform: scale(.9) rotate(-5deg); } 82%, 90% { transform: scale(1.14) rotate(5deg); } 86%, 94% { transform: scale(1.14) rotate(-5deg); } }
+/* Lettering */
+.k-letters { display: inline; }
+.k-word { display: inline-block; white-space: nowrap; }
+.k-turn, .k-letters b { display: inline-block; font-weight: inherit; }
+.k-letters b { transform-origin: 50% 100%; }
+.k-label { font-size: 13px; font-weight: 700; }
+/* Something to tap: a small nudge that invites a finger */
+[data-poke] { cursor: pointer; }
+.k-hint { transform-box: fill-box; transform-origin: 50% 50%; animation: k-tada 3.2s 1.6s infinite; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Year wrap toolbox: scan -> stats -> build -> check. Standard library only, offline, read-only on history."""
+"""Year wrap toolbox: scan -> stats -> spark -> build -> look -> check. Standard library only, offline, read-only on history."""
 import argparse
 import json
 import os
@@ -9,7 +9,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from yearwraplib import projects as pj          # noqa: E402
-from yearwraplib import readers, stats, wrap    # noqa: E402
+from yearwraplib import look, readers, spark, stats, wrap    # noqa: E402
 from yearwraplib.model import History           # noqa: E402
 
 
@@ -42,7 +42,7 @@ def load(path, hint):
 
 def read_history(args):
     hist = History()
-    wanted = [s.strip().lower() for s in (args.source or "").split(",") if s.strip()]
+    wanted = [s.strip().lower() for s in ",".join(args.source or []).split(",") if s.strip()]
     if "all" in wanted:
         wanted = readers.available()
     if not wanted and not args.imports:
@@ -194,6 +194,9 @@ def cmd_stats(args):
             deny["names"].add(company)
     save(os.path.join(base, "never-mention.json"), {k: sorted(x for x in v if x) for k, v in deny.items()})
 
+    if any(p.repo_dir for p in resolver.projects.values()) and not (done[pj.WORK] or done[pj.PERSONAL]):
+        print("NOTE     git repos found, but no commit by %s. Ask the user which email they commit with and add --author EMAIL,\n"
+              "         or leave the commit story out." % (" or ".join(sorted(emails)) or "a known email (git has no user.email here)"))
     for side in (pj.WORK, pj.PERSONAL):
         rows = [p for p in hist.prompts if p.ts.year == args.year and side_of(project_of(p)) == side]
         runs = [k for k, (ts, path) in hist.agent_runs.items()
@@ -229,7 +232,7 @@ def main(argv=None):
                            ("stats", cmd_stats, "write the numbers for both wraps")):
         p = sub.add_parser(name, help=text)
         common(p)
-        p.add_argument("--source", help="claude, cursor, copilot (comma separated) or all")
+        p.add_argument("--source", action="append", help="claude, cursor, copilot (comma separated) or all")
         p.add_argument("--import", dest="imports", action="append", metavar="FILE", help="normalized JSONL")
         p.add_argument("--repo-root", action="append", metavar="DIR", help="also count commits in repos below DIR")
         p.set_defaults(run=fn)
@@ -250,7 +253,25 @@ def main(argv=None):
     p.add_argument("--lang", default="en", help="language of the wrap, e.g. en or id")
     p.add_argument("--title", default="")
     p.add_argument("--labels", help="JSON file that overrides button labels for other languages")
+    p.add_argument("--plain", action="store_true", help="skip the liveliness rules, only when the user asked for a plain wrap")
     p.set_defaults(run=wrap.cmd_build)
+
+    p = sub.add_parser("spark", help="deal random creative cards for the concept step")
+    common(p)
+    p.add_argument("--kind", choices=[pj.WORK, pj.PERSONAL], required=True)
+    p.add_argument("--seed", help="repeat an earlier deal")
+    p.set_defaults(run=spark.cmd_spark)
+
+    p = sub.add_parser("kit", help="save pictures of every font, face, shape, pattern and material in the kit")
+    common(p)
+    p.set_defaults(run=look.cmd_kit)
+
+    p = sub.add_parser("look", help="save contact sheets of a finished wrap and measure its layout")
+    common(p)
+    p.add_argument("--motion", action="store_true", help="also show every story a quarter second in")
+    p.add_argument("--poked", action="store_true", help="also show every story after its surprises were tapped once")
+    p.add_argument("file")
+    p.set_defaults(run=look.cmd_look)
 
     p = sub.add_parser("check", help="privacy and offline check of a finished wrap")
     common(p)
@@ -260,7 +281,7 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     args.year = stats.resolve_year(args.year)
-    if args.command in ("build", "check"):
+    if args.command in ("build", "check", "spark", "look", "kit"):
         args.base = os.path.abspath(os.path.expanduser(
             args.out or os.path.join("~", "year-wrap", str(args.year))))
     return args.run(args) or 0

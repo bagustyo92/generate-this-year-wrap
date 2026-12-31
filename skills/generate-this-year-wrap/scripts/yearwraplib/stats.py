@@ -154,6 +154,14 @@ def material(prompts, titles, limit=120):
         opening = next((e for e in (excerpt(p.text) for p in items[:5]) if len(e.split()) >= 3), "")
         if title or opening:
             rows.append({"month": items[0].ts.month, "prompts": len(items), "title": title, "excerpt": opening})
+    if len(rows) > limit:   # a hundred "review this" chats must not crowd out the odd ones
+        kept, seen = [], collections.Counter()
+        for row in rows:
+            look = " ".join(re.findall(r"[^\W\d_]+", (row["title"] or row["excerpt"]).lower())[:3])
+            seen[look] += 1
+            if seen[look] <= 3:
+                kept.append(row)
+        rows = kept
     if len(rows) > limit:
         step = len(rows) / float(limit)
         rows = [rows[int(i * step)] for i in range(limit)]

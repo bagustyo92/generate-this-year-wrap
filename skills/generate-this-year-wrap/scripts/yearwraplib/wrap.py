@@ -7,11 +7,14 @@ import re
 import sys
 from html.parser import HTMLParser
 
+from . import kit
 from .masking import RULES
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets")
 VOID = {"br", "img", "hr", "input", "meta", "link", "source", "wbr", "area", "base", "col", "embed", "track"}
-READ_ATTRS = ("title", "alt", "aria-label", "data-title", "aria-description")
+READ_ATTRS = ("title", "alt", "aria-label", "data-title", "aria-description", "data-poke", "data-mascot")
+SECTION = r"<section\b[^>]*\bclass\s*=\s*[\"'][^\"']*\b%s\b[^\"']*[\"'][^>]*>.*?</section>"
+DRAWN = re.compile(r"<(?:path|circle|rect|ellipse|polygon|polyline|line|use)\b")
 LABELS = {
     "en": {"share": "Share story", "working": "Rendering…", "saved": "PNG saved. Upload it to your story from there.",
            "failed": "Could not render this story.", "all": "All stories", "open": "Open story", "story": "Story",
@@ -42,7 +45,7 @@ class Reader(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.stack, self.text, self.typed = [], [], []
-        self.bad = []
+        self.bad, self.words, self.spelled = [], [], 0
 
     def _add(self, text, literal):
         text = re.sub(r"\s+", " ", text).strip()
@@ -57,6 +60,9 @@ class Reader(HTMLParser):
         for name in READ_ATTRS:
             if attrs.get(name):
                 self._add(attrs[name], literal)
+        spelled = "k-letters" in (attrs.get("class") or "")   # one element per letter: count its label instead
+        if spelled:
+            self.words += (attrs.get("aria-label") or "").split()
         for name, value in attrs.items():
             if name.startswith("on"):
                 self.bad.append("inline handler %s" % name)
@@ -64,6 +70,8 @@ class Reader(HTMLParser):
                 self.bad.append("%s must be data: or #id" % name)
         if tag not in VOID:
             self.stack.append((tag, literal))
+            if spelled:
+                self.spelled = len(self.stack)
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -79,6 +87,9 @@ class Reader(HTMLParser):
     def handle_data(self, data):
         if self.stack and self.stack[-1][0] in ("style", "script"):
             return
+        if not self.spelled or len(self.stack) < self.spelled:
+            self.spelled = 0
+            self.words += data.split()
         self._add(data, any(lit for _t, lit in self.stack))
 
 
@@ -129,16 +140,20 @@ def lint(raw, year):
     """Problems in the story source, before numbers are filled in."""
     problems = []
     styles = re.findall(r"<style\b[^>]*>(.*?)</style>", raw, re.S | re.I)
-    stories = re.findall(r"<section\b[^>]*\bclass\s*=\s*[\"'][^\"']*\bstory\b[^\"']*[\"'][^>]*>.*?</section>", raw, re.S | re.I)
+    stories = re.findall(SECTION % "story", raw, re.S | re.I)
+    extras = re.findall(SECTION % "gallery", raw, re.S | re.I)
+    shared = re.findall(r"<svg\b[^>]*\bclass=\"shared\"[^>]*>.*?</svg>", raw, re.S | re.I)
     if len(stories) < 3:
         problems.append("need at least 3 <section class=\"story\"> blocks, found %d" % len(stories))
-    if len(re.findall(r"<section\b", raw, re.I)) != len(stories):
-        problems.append("use <section> only for stories, never nested")
+    if len(re.findall(r"<section\b", raw, re.I)) != len(stories) + len(extras) or len(extras) > 1:
+        problems.append("use <section> only for stories and one gallery, never nested")
+    if len(shared) > 1:
+        problems.append("only one <svg class=\"shared\"> block")
     rest = re.sub(r"<style\b.*?</style>|<!--.*?-->", "", raw, flags=re.S | re.I)
-    for s in stories:
+    for s in stories + extras + shared:
         rest = rest.replace(s, "")
     if rest.strip():
-        problems.append("content outside <style> and <section class=\"story\"> is ignored: remove it")
+        problems.append("content outside <style>, <svg class=\"shared\"> and <section> is ignored: remove it")
     tag = re.search(r"<(script|iframe|object|embed|link|video|audio|form|base|meta)\b", raw, re.I)
     if tag:
         problems.append("<%s> is not allowed" % tag.group(1))
@@ -156,14 +171,90 @@ def lint(raw, year):
     for text in re.findall(r"content\s*:\s*([^;}]*)", css):
         if re.search(r"\d", re.sub(r"\\[0-9a-fA-F]+|counter[^)]*\)|var\([^)]*\)|\{\{[^}]*\}\}", "", text)):
             problems.append("CSS content with a typed digit: %s" % text.strip()[:40])
-    for n, story in enumerate(stories, 1):
+    problems += ["number typed by hand in kit text %r. Use value=path" % t for t in kit.typed_text(raw)
+                 if re.search(r"\d", t.replace(str(year), ""))]
+    for n, story in enumerate(stories + extras, 1):
         reader = Reader()
         # The year itself is not a statistic.
         reader.feed(re.sub(r"\{\{[^{}]*\}\}", "", story).replace(str(year), ""))
         problems += ["story %d: %s" % (n, b) for b in reader.bad]
         problems += ["story %d: number typed by hand in %r. Use {{path}} from stats.json, or data-literal if "
                      "it is not a statistic" % (n, t[:60]) for t in reader.typed]
-    return problems, styles, stories
+    return problems, styles, stories, extras, shared
+
+
+PATH_NEEDS = {"M": 2, "L": 2, "T": 2, "H": 1, "V": 1, "Q": 4, "S": 4, "C": 6, "Z": 0}
+
+
+def bad_path(d):
+    """The first path command with the wrong amount of numbers, else None. Browsers silently stop drawing there."""
+    for command, rest in re.findall(r"([A-Za-z])([^A-DF-Za-df-z]*)", d):
+        need = PATH_NEEDS.get(command.upper())
+        if need is None:   # arcs may glue their flags together
+            continue
+        got = len(re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", rest))
+        if (got % need or not got) if need else got:
+            return (command + rest).strip()
+    return None
+
+
+def wiring(stories, extras, shared):
+    """Ids that would break: doubled, missing, or living in another story (hidden, and absent from the PNG)."""
+    problems, owner = [], {}
+    blocks = [("the shared block", "".join(shared))] + [("story %d" % n, s) for n, s in enumerate(stories, 1)]
+    blocks += [("the gallery", s) for s in extras]
+    for where, block in blocks:
+        for ident in re.findall(r"\sid=\"([^\"]+)\"", block):
+            if ident in owner:
+                problems.append("id %r is used twice (%s and %s)" % (ident, owner[ident], where))
+            owner[ident] = where
+    for where, block in blocks:
+        for d in re.findall(r"\sd=\"([^\"]+)\"", block):
+            broken = bad_path(d)
+            if broken:
+                problems.append("%s: broken path, wrong amount of numbers in %r of d=\"%s…\"" % (where, broken[:50], d[:40]))
+        for ref in sorted(set(re.findall(r"(?:href=\"|url\(|data-burst=\")#([\w-]+)", block))):
+            if ref not in owner:
+                problems.append("%s points to #%s, which does not exist" % (where, ref))
+            elif owner[ref] not in (where, "the shared block"):
+                problems.append("%s uses #%s from %s: move it to <svg class=\"shared\">" % (where, ref, owner[ref]))
+        for tag in re.findall(r"<\w+\b[^>]*\bclass=\"[^\"]*\bk-(?!hint|letters|word|turn|label)[^>]*>", block):
+            if re.search(r"\stransform=", tag):
+                problems.append("%s: a k- class and transform= on one element fight each other, wrap it in a second <g>: %s" % (where, tag[:70]))
+    return problems
+
+
+def flat(stories, extras, css, fonts):
+    """What made earlier wraps dull, as rules. Returns problems; --plain skips them."""
+    out, acts = [], []
+    moving = set(re.findall(r"\.([\w-]+)[^{}]*\{[^}]*\banimation(?:-name)?\s*:", css))
+    for n, story in enumerate(stories, 1):
+        reader = Reader()
+        reader.feed(story)
+        drawn, words = len(DRAWN.findall(story)), len(reader.words)
+        if drawn < 25:
+            out.append("story %d: only %d drawn pieces. Build a scene: place, props, character, foreground" % (n, drawn))
+        if words > 40:
+            out.append("story %d: %d words. Keep it under 40 and let the picture say the rest" % (n, words))
+        classes = {c for group in re.findall(r"class=\"([^\"]*)\"", story) for c in group.split()}
+        if not (classes & moving or any(c.startswith("k-") and c not in ("k-letters", "k-word", "k-turn", "k-label") for c in classes)):
+            out.append("story %d: nothing moves" % n)
+        acts.append([a.strip().lower() for a in re.findall(r"data-mascot=\"([^\"]+)\"", story)])
+    seen = [a for group in acts for a in group[:1]]
+    if len(seen) < len(stories) * .7:
+        out.append("the character is in %d of %d stories. Mark it with data-mascot=\"what it does here\" in most of them" % (len(seen), len(stories)))
+    if acts and not acts[-1]:
+        out.append("the character is missing from the last story")
+    if len(set(seen)) < len(seen):
+        out.append("two stories give the character the same data-mascot action: change what it does")
+    pokes = sum(len(re.findall(r"\sdata-poke=", s)) for s in stories)
+    if pokes < 2:
+        out.append("%d surprise moments. Add data-poke to at least two things worth tapping" % pokes)
+    if not fonts and "@font-face" not in css:
+        out.append("only system fonts. Name one or two kit fonts in your CSS")
+    if not extras:
+        out.append("no <section class=\"gallery\">: the last page needs its own backdrop")
+    return out
 
 
 def _name_patterns(names):
@@ -176,8 +267,9 @@ def _name_patterns(names):
 def inspect(page, kind, never):
     """(blocking problems, things to look at). Names the rule, never prints a secret."""
     bad, look = [], []
+    page = re.sub(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+", "data:,", page)   # fonts are noise here
     reader = Reader()
-    reader.feed(re.sub(r"<noscript>.*?</noscript>", "", page, flags=re.S))
+    reader.feed(page)
     text = " | ".join(reader.text)
     plain = re.sub(r"\b\d{1,3}(?:[.,]\d{3})+\b|\b\d{4}-\d\d-\d\d\b", " ", text)
     for name, pattern, repl in RULES:
@@ -227,11 +319,11 @@ def _asset(name):
         return fh.read()
 
 
-def assemble(styles, stories, kind, lang, title, labels, memory):
+def assemble(styles, stories, kind, lang, title, labels, memory, extras=(), shared=(), fonts=""):
     """Fill the shell. The share module is only ever placed in the personal wrap."""
     parts = {
         "LANG": html.escape(lang, quote=True), "TITLE": html.escape(title), "BASE_CSS": _asset("story-base.css"),
-        "STORY_CSS": "\n".join(styles), "ENGINE_CSS": _asset("engine.css"),
+        "STORY_CSS": "\n".join(styles), "FONTS": fonts, "MOTION": _asset(os.path.join("kit", "motion.css")), "ENGINE_CSS": _asset("engine.css"),
         "LABELS": json.dumps(labels, ensure_ascii=False).replace("<", "\\u003c"), "ENGINE_JS": _asset("engine.js"),
         "SHARE_CSS": _asset("share.css") if kind == "personal" else "",
         "SHARE_JS": "<script>\n%s</script>" % _asset("share.js") if kind == "personal" else "",
@@ -239,7 +331,7 @@ def assemble(styles, stories, kind, lang, title, labels, memory):
     if memory:
         tag = '<p class="yw-memory">%s</p></section>' % html.escape(labels["memory"])
         stories = [re.sub(r"</section>\s*$", lambda _m: tag, s) for s in stories]
-    parts["STORIES"] = "\n".join(stories)
+    parts["STORIES"] = "\n".join(list(shared) + list(stories) + list(extras))
     return re.sub(r"%%([A-Z_]+)%%", lambda m: parts[m.group(1)], _asset("shell.html"))
 
 
@@ -258,24 +350,34 @@ def _report(bad, look):
         print("REVIEW   %s" % item)
 
 
+def _stats(args):
+    if args.from_memory:
+        return {"year": args.year}
+    path = args.stats or os.path.join(args.base, args.kind, "stats.json")
+    try:
+        with open(os.path.expanduser(path), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except OSError:
+        sys.exit("No stats at %s. Run stats first, or use --from-memory." % path)
+    if data.get("kind") not in (None, args.kind):
+        sys.exit("That stats file belongs to the %s wrap." % data["kind"])
+    return data
+
+
 def cmd_build(args):
     with open(os.path.expanduser(args.stories), encoding="utf-8") as fh:
         raw = fh.read()
-    problems, styles, stories = lint(raw, args.year)
-    if args.from_memory:
-        data = {"year": args.year}
-    else:
-        path = args.stats or os.path.join(args.base, args.kind, "stats.json")
-        try:
-            with open(os.path.expanduser(path), encoding="utf-8") as fh:
-                data = json.load(fh)
-        except OSError:
-            sys.exit("No stats at %s. Run stats first, or use --from-memory." % path)
-        if data.get("kind") not in (None, args.kind):
-            sys.exit("That stats file belongs to the %s wrap." % data["kind"])
-    body, missing = fill("\x00".join(["\x01".join(styles)] + stories), data, args.lang)
-    problems += missing
-    css, *stories = body.split("\x00")
+    problems, styles, stories, extras, shared = lint(raw, args.year)
+    data = _stats(args)
+    whole = "\x00".join("\x01".join(part) for part in (styles, stories, extras, shared))
+    whole, wrong = kit.expand(whole, data, args.lang, show)
+    whole, missing = fill(whole, data, args.lang)
+    problems += wrong + missing
+    styles, stories, extras, shared = [[x for x in part.split("\x01") if x] for part in whole.split("\x00")]
+    fonts, used = kit.font_css("\n".join(styles + stories + extras + shared))
+    problems += wiring(stories, extras, shared)
+    if not args.plain:
+        problems += flat(stories, extras, "\n".join(styles), used)
     labels = dict(LABELS.get(args.lang, LABELS["en"]))
     if args.kind == "work":
         labels = {k: v for k, v in labels.items() if k not in ("share", "working", "saved", "failed")}
@@ -283,7 +385,7 @@ def cmd_build(args):
         with open(os.path.expanduser(args.labels), encoding="utf-8") as fh:
             labels.update({k: str(v) for k, v in json.load(fh).items() if k in labels})
     title = args.title or "Year wrap %d" % args.year
-    page = assemble(css.split("\x01"), stories, args.kind, args.lang, title, labels, args.from_memory)
+    page = assemble(styles, stories, args.kind, args.lang, title, labels, args.from_memory, extras, shared, fonts)
     never = _never(args.base)
     bad, look = inspect(page, args.kind, never or {})
     if problems or bad:
@@ -301,7 +403,12 @@ def cmd_build(args):
     if os.name != "nt":
         os.chmod(target, 0o600)
     _report([], look)
-    print("Written: %s (%d stories, %d KB)" % (target, len(stories), len(page.encode()) // 1024))
+    size = len(page.encode()) // 1024
+    print("Written: %s (%d stories, %d KB, of which fonts %d KB: %s)" % (
+        target, len(stories), size, len(fonts) // 1024, ", ".join(used) or "none"))
+    if size > 1000:
+        print("REVIEW   over 1000 KB: fewer fonts, or less detail in scatter, pile and pattern")
+    print("Next: yearwrap.py look %s" % target)
     return 0
 
 

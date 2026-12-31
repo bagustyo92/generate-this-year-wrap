@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(SKILL, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 import yearwrap  # noqa: E402
-from yearwraplib import masking, projects, readers, stats, wrap  # noqa: E402
+from yearwraplib import kit, masking, projects, readers, stats, wrap  # noqa: E402
 from yearwraplib.model import AGENT, HUMAN, UNCLEAR, History, Prompt, parse_ts  # noqa: E402
 
 
@@ -343,6 +343,16 @@ STORY = "<style>.story{background:#123}</style>" + "".join(
     ("{{human.prompts}} kali", "{{top.month.month|month}} 2026", "<b data-literal>24/7</b>"))
 
 
+class Material(unittest.TestCase):
+    def test_repeats_do_not_crowd_out_the_odd_chats(self):
+        day = dt.datetime(2026, 3, 1, 9, tzinfo=dt.timezone.utc)
+        rows = [Prompt("demo", "r%d" % n, day, "human", "", "please review this change number %d" % n) for n in range(300)]
+        rows.insert(150, Prompt("demo", "odd", day, "human", "", "why does my ukulele sound like a mosquito"))
+        found = [r["excerpt"] for r in stats.material(rows, {}, limit=50)]
+        self.assertTrue(any("ukulele" in f for f in found))
+        self.assertEqual(sum("review" in f for f in found), 3)
+
+
 class Build(Temp):
     def run_cli(self, *args):
         out = io.StringIO()
@@ -355,7 +365,7 @@ class Build(Temp):
         write(self.p(kind, "stats.json"), {"kind": kind, "human": {"prompts": 1234}, "top": {"month": {"month": 5}}})
         write(self.p("never-mention.json"), {"names": ["acme-corp", "gajian-core", "api"], "people": ["Budi Contoh"], "extra": []})
         return self.run_cli("build", "--kind", kind, "--stories", self.p("stories.html"), "--out", self.dir,
-                            "--year", "2026", "--lang", "id", *extra)
+                            "--year", "2026", "--lang", "id", *(() if "--lively" in extra else ("--plain",)), *[x for x in extra if x != "--lively"])
 
     def page(self, kind):
         with open(self.p("wrap-%s.html" % kind), encoding="utf-8") as fh:
@@ -367,7 +377,7 @@ class Build(Temp):
         self.assertIn("1.234 kali", self.page("personal"))
         self.assertIn("Mei 2026", self.page("personal"))
         self.assertEqual(self.build(STORY, "work")[0], 0)
-        self.assertNotRegex(self.page("work"), r"(?i)yw-share|navigator\.share|toBlob|bagikan|share")
+        self.assertNotRegex(self.page("work").replace("shared", ""), r"(?i)yw-share|navigator\.share|toBlob|bagikan|share")
         for kind in ("work", "personal"):
             self.assertEqual(self.run_cli("check", "--kind", kind, "--out", self.dir, self.p("wrap-%s.html" % kind))[0], 0)
         self.assertEqual(self.run_cli("check", "--kind", "work", "--out", self.dir, self.p("wrap-personal.html"))[0], 1)
@@ -400,6 +410,80 @@ class Build(Temp):
         plain = STORY.replace("{{human.prompts}}", "berkali").replace("{{top.month.month|month}}", "Mei")
         self.assertEqual(self.build(plain, "personal", "--from-memory")[0], 0)
         self.assertEqual(self.page("personal").count("Dari ingatan AI, bukan dari log</p>"), 3)
+
+
+SCENE = ('<section class="story" data-title="t"><svg class="scene" viewBox="0 0 360 640"><g class="k-bob" data-mascot="{act}">'
+         '{{{{kit:face mood=joy}}}}{{{{kit:pile n=human.prompts per=50 use="#bun" cell=20}}}}</g><g data-poke="{act} hop"><path d="M0 0H9"/></g></svg>'
+         '<p>{{{{human.prompts}}}} kali</p></section>')
+LIVELY = ('<style>.story{font-family:"Bagel Fat One"}</style><svg class="shared"><symbol id="bun"><circle r="9"/></symbol></svg>' +
+          "".join(SCENE.format(act=a) for a in ("jatuh", "tidur", "nyanyi")) + '<section class="gallery" data-title="Rak"><p>x</p></section>')
+
+
+class Lively(Build):
+    def test_scene_passes_and_embeds_only_named_fonts(self):
+        code, text = self.build(LIVELY, "personal", "--lively")
+        self.assertEqual(code, 0, text)
+        page = self.page("personal")
+        self.assertEqual(page.count("@font-face"), 1)
+        self.assertIn("Bagel Fat One", text)
+        self.assertEqual(page.count('href="#bun"'), 3 * 25)   # 1234 prompts, one bun per 50
+        self.assertNotIn("{{", page)
+
+    def test_dull_wraps_are_refused(self):
+        code, text = self.build(STORY, "personal", "--lively")
+        self.assertEqual(code, 1)
+        for reason in ("drawn pieces", "nothing moves", "character", "surprise", "system fonts", "gallery"):
+            self.assertIn(reason, text)
+        for old, new, reason in ((' data-mascot="nyanyi"', "", "missing from the last story"), ("nyanyi", "tidur", "same data-mascot"),
+                                 ("kali", "kata " * 45, "words"), ('class="k-bob"', 'class="k-bob" transform="scale(2)"', "fight each other")):
+            with self.subTest(reason):
+                self.assertIn(reason, self.build(LIVELY.replace(old, new), "personal", "--lively")[1])
+
+    def test_broken_references_and_typed_kit_numbers(self):
+        for old, new, reason in (("#bun", "#roti", "does not exist"), ("human.prompts per", "human.vibes per", "no human.vibes"),
+                                 ("mood=joy", "mood=meh", "choose from"), ("mood=joy", "moood=joy", "does not know"),
+                                 ("per=50", "", "Set per="), ("<p>x</p>", "<p>{{kit:letters text=\"99 kali\"}}</p>", "kit text")):
+            with self.subTest(reason):
+                self.assertIn(reason, self.build(LIVELY.replace(old, new), "personal", "--lively")[1])
+        lost = LIVELY.replace('<svg class="shared">', "<!--").replace("</symbol></svg>", "</symbol>-->", 1)
+        self.assertEqual(self.build(lost.replace("<p>{{human", '<svg><g id="bun"/></svg><p>{{human', 1), "personal", "--lively")[0], 1)
+
+    def test_broken_paths_are_reported(self):
+        self.assertIn("broken path", self.build(LIVELY.replace("M0 0H9", "M0 0Q1 2 3 4 5 6"), "personal", "--lively")[1])
+        for good in ("M0 0H9V-3.5L1-2.5.5-1Z", "M1 2a5 5 0 0110 0T3 4", "M0,0 C1,1 2,2 3,3 4,4 5,5 6,6z", "m1e-3 2l3 4 5 6"):
+            self.assertIsNone(wrap.bad_path(good), good)
+
+    def test_repeated_source_flags_add_up(self):
+        for order in (("nope", "copilot"), ("copilot", "nope")):
+            with self.assertRaisesRegex(SystemExit, "nope"):
+                self.run_cli("scan", "--source", order[0], "--source", order[1], "--year", "2026", "--out", self.dir)
+
+    def test_names_spelled_letter_by_letter_are_still_caught(self):
+        leak = LIVELY.replace("<p>x</p>", '<p>{{kit:letters text="acme-corp"}}</p>')
+        code, text = self.build(leak, "work", "--lively")
+        self.assertEqual(code, 1)
+        self.assertIn("work name", text)
+
+    def test_every_generator_draws_the_same_thing_twice(self):
+        with open(os.path.join(SKILL, "assets", "kit", "sampler.html"), encoding="utf-8") as fh:
+            raw = fh.read()
+        fake = {"human": {"active_days": 40}, "months": [{"prompts": n} for n in range(12)], "hours": [{"prompts": n} for n in range(24)]}
+        one, wrong = kit.expand(raw, fake, "en", wrap.show)
+        self.assertEqual((wrong, one), ([], kit.expand(raw, fake, "en", wrap.show)[0]))
+        self.assertEqual(set(kit.GENERATORS) - set(re.findall(r"\{\{kit:([a-z]+)", raw)), set())
+
+    def test_each_can_show_part_of_a_list(self):
+        data = {"hours": [{"prompts": n} for n in range(24)]}
+        out, wrong = kit.expand('{{kit:each data=hours.prompts use="#a" x=0 w=100 from=8 to=11}}', data, "en", wrap.show)
+        self.assertEqual((wrong, out.count("<use"), "translate(12.5 480)" in out), ([], 4, True), out)
+        self.assertTrue(kit.expand('{{kit:each data=hours.prompts use="#a" from=8 to=30}}', data, "en", wrap.show)[1])
+
+    def test_fonts_have_licences(self):
+        for name, _weight, _note in kit.FONTS.values():
+            with open(os.path.join(kit.FONT_DIR, name + ".OFL.txt"), encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertIn("SIL OPEN FONT LICENSE", text.upper())
+            self.assertNotRegex(text.split("-----")[0], r"(?i)with reserved font name")
 
 
 class Bundle(unittest.TestCase):

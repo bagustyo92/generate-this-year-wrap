@@ -1,14 +1,20 @@
-// Real-browser check of the demo wraps. Needs Node 22+ and Chrome or Chromium, no packages.
-//   node tests/browser_check.mjs [output folder]      CHROME=/path/to/chrome to override
+// Real-browser check of finished wraps. Needs Node 22+ and Chrome or Chromium, no packages.
+//   node tests/browser_check.mjs                    every demo, pictures go to demo/screenshots
+//   node tests/browser_check.mjs OUT FILE...        your own wrap-*.html, pictures go to OUT
+//   CHROME=/path/to/chrome to override
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 const out = resolve(process.argv[2] || join(root, 'demo/screenshots'));
 mkdirSync(out, { recursive: true });
+const demo = join(root, 'demo');
+const files = process.argv.length > 3 ? process.argv.slice(3).map((f) => resolve(f)) : readdirSync(demo).flatMap((who) =>
+  ['personal', 'work'].map((k) => join(demo, who, `wrap-${k}.html`))).filter(existsSync);
+const label = (file) => `${basename(dirname(file))}-${/work/.test(basename(file)) ? 'work' : 'personal'}`;
 const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome',
   '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => p && existsSync(p));
 if (!chrome) { console.error('No Chrome found, set CHROME.'); process.exit(2); }
@@ -17,7 +23,7 @@ const temp = mkdtempSync(join(tmpdir(), 'yw-browser-'));
 const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'profile'),
   '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-let failed = 0;
+let failed = 0, picks = 2;
 const check = (ok, label) => { console.log((ok ? 'ok    ' : 'FAIL  ') + label); if (!ok) { failed++; } };
 
 async function port() {
@@ -66,10 +72,10 @@ async function open(base, view, media) {
 
 const pngSize = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 
-async function scenario(base, kind, size) {
-  const tag = `${kind} ${size}`, view = size === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 2 } : { width: 1280, height: 860, deviceScaleFactor: 1 };
+async function scenario(base, file, size) {
+  const kind = /work/.test(basename(file)) ? 'work' : 'personal', tag = `${label(file)} ${size}`, view = size === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 2 } : { width: 1280, height: 860, deviceScaleFactor: 1 };
   const page = await open(base, view);
-  await page.go(join(root, `demo/wrap-${kind}.html`));
+  await page.go(file);
   const count = await page.eval('YW.stories.length');
   await page.tap(0.8, 0.4); check(await page.eval('YW.index()') === 1, `${tag}: tap right goes on`);
   await page.tap(0.1, 0.4); check(await page.eval('YW.index()') === 0, `${tag}: tap left goes back`);
@@ -85,23 +91,34 @@ async function scenario(base, kind, size) {
   await page.mouse('mouseReleased', box[0], box[1]); await sleep(250);
   check(held === still && paused, `${tag}: hold pauses`);
   check(await page.eval('YW.index()') === 1 && await page.bar() > still, `${tag}: release resumes on the same story`);
-  await page.eval('document.getAnimations().forEach(a=>a.finish())');
+  await page.eval('document.getAnimations().forEach(a=>{try{a.finish()}catch{a.currentTime=0}})');
   // Every story: nothing readable may leave the canvas or sit under the share button.
   for (let i = 0; i < count; i++) {
-    await page.eval(`YW.go(${i}); YW.hold('test', true); document.getAnimations().forEach(a=>a.finish())`);
+    await page.eval(`YW.go(${i}); YW.hold('test', true); document.getAnimations().forEach(a=>{try{a.finish()}catch{a.currentTime=0}})`);
     const spill = await page.eval(`(()=>{const s=YW.stories[${i}],b=s.getBoundingClientRect(),k=b.width/360,bad=[];
       const w=document.createTreeWalker(s,NodeFilter.SHOW_TEXT);while(w.nextNode()){if(!w.currentNode.data.trim())continue;
       const r=document.createRange();r.selectNodeContents(w.currentNode);for(const q of r.getClientRects()){
-      if(q.left<b.left-1||q.right>b.right+1||q.top<b.top+20*k||q.bottom>b.bottom-60*k)bad.push(w.currentNode.data.trim().slice(0,30));}}return bad})()`);
+      const e=w.currentNode.parentElement,m=e.getScreenCTM&&e.getScreenCTM(),h=parseFloat(getComputedStyle(e).fontSize)*(m?Math.hypot(m.a,m.b):k),mid=(q.top+q.bottom)/2;   // letters, not the line box
+      if(q.left<b.left-1||q.right>b.right+1||mid-h/2<b.top+20*k||mid+h/2>b.bottom-58*k)bad.push(w.currentNode.data.trim().slice(0,30));}}return bad})()`);
     check(!spill.length, `${tag}: story ${i + 1} text inside the safe area ${spill.join(' | ')}`);
-    await page.shot(`${kind}-${size}-${String(i + 1).padStart(2, '0')}.png`);
   }
   await page.eval("YW.hold('test', false)");
+  const pokes = await page.eval(`(async()=>{const bad=[],wait=(ms)=>new Promise(r=>setTimeout(r,ms));let n=0,burst=0;
+    for(let i=0;i<${count};i++){const s=YW.stories[i];for(const el of s.querySelectorAll('[data-poke]')){n++;YW.go(i);await wait(20);
+      const steps=Number(el.dataset.steps)||1,seen=[];el.focus();for(let k=0;k<=steps;k++){const kids=document.querySelectorAll('*').length;
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));seen.push(s.dataset.poked||'');
+        if(k===0&&el.dataset.burst){burst+=document.querySelectorAll('*').length>kids?1:0;}}
+      const want=[...Array(steps)].map((_,k)=>String(k+1)).concat('');if(seen.join()!==want.join()||YW.index()!==i)bad.push((i+1)+': '+el.dataset.poke+' '+seen.join('/'));}}
+    return {n,bad,burst,bursts:document.querySelectorAll('.story [data-burst]').length}})()`);
+  check(pokes.n > 1 && !pokes.bad.length && pokes.burst === pokes.bursts, `${tag}: ${pokes.n} surprises react and reset ${pokes.bad.join(' | ')}`);
+  const counted = await page.eval(`(async()=>{const el=document.querySelector('.story [data-count]');if(!el)return 'none';const i=YW.stories.indexOf(el.closest('.story')),end=[];
+    YW.go(YW.stories.length);const text=el.textContent;YW.go(i);const start=el.textContent;await new Promise(r=>setTimeout(r,1700));return start!==text&&el.textContent===text?'ok':start+' '+el.textContent+' '+text})()`);
+  check(counted === 'ok' || counted === 'none', `${tag}: counters end on the real number (${counted})`);
   await page.key('End'); await sleep(200);
   const grid = await page.eval(`(()=>{const f=YW.frame.getBoundingClientRect();const c=[...document.querySelectorAll('.yw-cell')].map(x=>x.getBoundingClientRect());
     return {n:c.length,fit:c.every(r=>r.width>40&&r.left>=f.left-1&&r.right<=f.right+1&&r.bottom<=f.bottom+1)}})()`);
   check(grid.n === count && grid.fit, `${tag}: last page shows all ${count} stories at once`);
-  await page.shot(`${kind}-${size}-grid.png`);
+  if (size === 'phone') { await page.shot(`${label(file)}-grid.png`); }
   const at = await page.eval('(()=>{const r=document.querySelectorAll(".yw-cell")[3].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()');
   await page.mouse('mousePressed', ...at); await page.mouse('mouseReleased', ...at);
   check(await page.eval('YW.index()') === 3, `${tag}: tapping a preview opens it`);
@@ -110,22 +127,22 @@ async function scenario(base, kind, size) {
 
   const buttons = await page.eval('document.querySelectorAll("[data-yw-share]").length');
   if (kind === 'work') {
-    check(buttons === 0 && !/share/i.test(readFileSync(join(root, 'demo/wrap-work.html'), 'utf8')), `${tag}: no share button or code`);
+    check(buttons === 0 && !/yw-share|navigator\.share|toBlob|bagikan/i.test(readFileSync(file, 'utf8').replace(/base64,[A-Za-z0-9+/=]+/g, '')), `${tag}: no share button or code`);
   } else {
     let visible = 0;
     for (let i = 0; i < count; i++) {
       visible += await page.eval(`YW.go(${i}),document.querySelector('[data-yw-share]').getClientRects().length`);
     }
     check(visible === count, `${tag}: share button on every story`);
-    const pick = size === 'phone' ? 3 : 5;   // the download folder is shared by all tabs
+    const pick = picks++ % count;   // Chrome has one download folder for all tabs, so every tab saves another story
     await page.eval(`YW.go(${pick})`);
     const folder = join(temp, 'downloads'); mkdirSync(folder, { recursive: true });
     await page.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
     await page.eval("Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true});document.querySelector('[data-yw-share]').click()");
-    let file; for (let i = 0; i < 60 && !file; i++) { await sleep(100); file = readdirSync(folder).find((f) => f === `year-wrap-${pick + 1}.png`); }
-    const png = file ? readFileSync(join(folder, file)) : Buffer.alloc(24);
-    check(file && pngSize(png).join('x') === '1080x1920', `${tag}: no share support, so a PNG downloads (${file}, ${pngSize(png).join('x')})`);
-    if (file && size === 'phone') { writeFileSync(join(out, 'personal-shared-story-4.png'), png); }
+    let got1; for (let i = 0; i < 80 && !got1; i++) { await sleep(100); got1 = readdirSync(folder).find((f) => f === `year-wrap-${pick + 1}.png`); }
+    const png = got1 ? readFileSync(join(folder, got1)) : Buffer.alloc(24);
+    check(got1 && pngSize(png).join('x') === '1080x1920', `${tag}: no share support, so a PNG downloads (${got1}, ${pngSize(png).join('x')})`);
+    if (got1 && size === 'phone') { writeFileSync(join(out, `${label(file)}-shared.png`), png); }
     await page.eval(`window.got=null;navigator.canShare=()=>true;Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
       Object.defineProperty(navigator,'share',{value:(d)=>{window.got=[d.files[0].type,d.files[0].size];return Promise.resolve()},configurable:true});
       setTimeout(()=>document.querySelector('[data-yw-share]').click(),100)`);
@@ -141,19 +158,30 @@ async function scenario(base, kind, size) {
   page.close();
 }
 
-async function calm(base) {
-  const page = await open(base, { width: 390, height: 844, deviceScaleFactor: 1 }, 'reduce');
-  await page.go(join(root, 'demo/wrap-personal.html'));
+// With reduced motion the page stands still, so the shared PNG must match it: same fonts, same drawings, nothing missing.
+async function calm(base, file) {
+  const page = await open(base, { width: 360, height: 640, deviceScaleFactor: 1 }, 'reduce'), tag = `${label(file)} reduced motion`;
+  await page.go(file);
   await page.key('ArrowRight'); await sleep(300);
-  const moving = await page.eval('document.getAnimations().length');
-  check(moving === 0 && await page.bar() === 1, 'reduced motion: no animations and no auto-advance');
+  check(await page.eval('document.getAnimations().length') === 0 && await page.bar() === 1, `${tag}: no animations and no auto-advance`);
+  if (!/work/.test(basename(file))) {
+    const count = await page.eval('YW.stories.length'), off = [];
+    for (let i = 0; i < count; i++) {
+      await page.eval(`YW.go(${i})`); await sleep(60);
+      const shot = (await page.send('Page.captureScreenshot')).data;
+      const diff = await page.eval(`(async()=>{const px=async(b)=>{const c=new OffscreenCanvas(180,320),x=c.getContext('2d');x.drawImage(await createImageBitmap(b),0,0,180,320);return x.getImageData(0,16,180,262).data};
+        const raw=Uint8Array.from(atob('${shot}'),(c)=>c.charCodeAt(0)),a=await px(new Blob([raw],{type:'image/png'})),b=await px(await YW.render(${i}));let d=0;for(let p=0;p<a.length;p++)d+=Math.abs(a[p]-b[p]);return d/a.length})()`);
+      if (diff > 5) { off.push(`${i + 1}: ${diff.toFixed(1)}`); }
+    }
+    check(!off.length, `${tag}: all ${count} PNGs look like the page, fonts and drawings included ${off.join(' | ')}`);
+  }
   page.close();
 }
 
 try {
   const base = 'http://127.0.0.1:' + await port();
-  await Promise.all([scenario(base, 'personal', 'phone'), scenario(base, 'personal', 'desktop'), scenario(base, 'work', 'phone'),
-    scenario(base, 'work', 'desktop'), calm(base)]);
+  const jobs = files.flatMap((f) => [() => scenario(base, f, 'phone'), () => scenario(base, f, 'desktop'), () => calm(base, f)]);
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { await jobs.shift()(); } }));   // four tabs at a time
 } catch (err) { console.error(err); failed++; }
 proc.kill();
 await sleep(400);

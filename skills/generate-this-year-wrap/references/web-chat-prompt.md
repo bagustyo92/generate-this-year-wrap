@@ -18,15 +18,22 @@ Rules:
 - Work wrap: themes only, such as "payroll". Never repo, internal product, customer or coworker names, ticket numbers, incidents, security findings or credentials. Delete the block between SHARE-START and SHARE-END, and check every line against this list before you answer.
 - Never repeat passwords, keys, emails, phone numbers, ID, bank or card numbers.
 
-Design:
-- Choose one specific visual world first, based on something concrete in my year: an object or place with its own rules, such as a tide table, seed packets or a stamp album. Tell me in one sentence.
-- Avoid: purple to blue gradients, glass cards, glowing blobs, dark mode with one neon accent, cream paper with a serif, emoji as icons, gradient text, the same centred layout on every page.
+Design. It has to feel like a present: loud, colourful, funny, drawn for me. The work wrap too.
+1. Sketch six concepts in one line each, with very different energy (slapstick, dreamy, parade, boss fight…). Drop your first idea and everything that would fit another person just as well. Take the least expected one that still fits me. No offices, paperwork, tickets, receipts, dashboards or toy boxes.
+2. Invent one character from something specific in my year: a clear silhouette, one want, one weakness. It acts in most stories, differently each time (falls, hides, pushes, sleeps, flies), from giant close-up to tiny in the distance, and it closes the last story.
+3. Pick 6 to 8 saturated colours. Every story has another background colour, neighbours clearly differ, at most one is dark.
+- Every story is a full scene in one `<svg class="scene" viewBox="0 0 360 640">`: foreground, middle, back, and something happening. At least 25 shapes. Test: cover the text; is there still a joke in the picture? Under 40 words per story.
+- Draw the character once as `<symbol>` in `<svg class="shared">` before the first story, then reuse it with `<use>` and give it new arms, legs and a new face each time.
+- Change the layout every time: close-up, wide shot, from above, tilted, text in a speech bubble, on a sign, at the bottom. "Headline on top, thing in the middle, caption below" at most twice.
+- Everything is alive. Ready-made classes, for a `<g>` without its own `transform`: enter with `k-pop k-drop k-rise k-left k-right k-peek`, keep moving with `k-bob k-float k-sway k-breathe k-jelly k-wiggle k-stomp k-swim k-spin k-blink`.
+- At least two surprises: `data-poke="what happens"` on an element makes it tappable; the story then has `data-poked="1"` until the next tap, and your CSS reacts to `.story[data-poked] .lid`. `data-burst="#symbolId"` throws copies of a shared symbol.
+- Avoid: purple to blue gradients behind everything, glass cards, glowing blobs, black with one neon accent, rows of cards, emoji or stock icons instead of drawings, one lonely object on a flat colour.
 
 Output one HTML file. Copy the shell below exactly and replace only three things: `STORY CSS HERE`, `STORIES HERE`, and the button texts in `YW_LABELS` if my language is not English. Write 6 to 9 stories like this:
 
 `<section class="story" data-title="Short name"> … <p class="yw-memory">From the AI's memory, not from logs</p></section>`
 
-Every story keeps that last line, translated. Each story is a fixed 360x640 px canvas: use px, HTML, CSS and inline SVG. Keep text out of the top 28 px and the bottom 64 px. No scripts, links or external files in a story. The base style is the final state; animations only animate *from* something.
+Every story keeps that last line, translated. Each story is a fixed 360x640 px canvas: use px, HTML, CSS and inline SVG. Keep text out of the top 28 px and the bottom 64 px. No scripts, links or external files in a story. The base style is the final state; animations only animate *from* something. Before you answer, go through your stories once more and redraw the two weakest.
 
 ```html
 <!doctype html>
@@ -38,11 +45,79 @@ Every story keeps that last line, translated. Each story is a fixed 360x640 px c
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:">
 <title>My year wrap</title>
 <style id="yw-story-css">
-.story { position: relative; box-sizing: border-box; width: 360px; height: 640px; overflow: hidden; margin: 0;
+
+.story, .gallery { position: relative; box-sizing: border-box; width: 360px; height: 640px; overflow: hidden; margin: 0;
   background: #fff; color: #111; font: 16px/1.35 system-ui, sans-serif; text-align: left; }
-.story *, .story *::before, .story *::after { box-sizing: border-box; }
+.story svg, .gallery svg { display: block; }
+.story svg.scene, .gallery svg.scene { position: absolute; left: 0; top: 0; width: 360px; height: 640px; }
+.story *, .story *::before, .story *::after, .gallery * { box-sizing: border-box; }
 .yw-memory { position: absolute; left: 0; right: 0; bottom: 60px; margin: 0; text-align: center;
   font: 500 11px/1.3 system-ui, sans-serif; opacity: .85; }
+.shared { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Motion kit. Base style = finished picture. Put a k- class on a <g> WITHOUT its own transform attribute.
+   --i staggers copies, --d delays, --t sets the duration, --a the amount. */
+.k-blink, .k-bob, .k-sway, .k-breathe, .k-jelly, .k-spin, .k-float, .k-wiggle, .k-pop, .k-drop, .k-rise, .k-grow, .k-left,
+.k-right, .k-peek, .k-stomp, .k-swim, .k-wave, .k-pulse, .k-drip, .k-tada, .k-zoom { transform-box: fill-box; transform-origin: 50% 50%; }
+.k-sway, .k-breathe, .k-grow, .k-stomp { transform-origin: 50% 100%; }
+.k-wave { transform-origin: var(--ox, 0%) var(--oy, 100%); }
+/* Entrances: play once */
+.k-pop { animation: k-pop var(--t, .6s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 40ms)) cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.k-drop { animation: k-drop var(--t, .9s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 25ms)) cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.k-rise { animation: k-rise var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 50ms)) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.k-grow { animation: k-grow var(--t, .8s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.k-left { animation: k-left var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.k-right { animation: k-right var(--t, .7s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.k-peek { animation: k-peek var(--t, .8s) var(--d, .6s) cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.k-zoom { animation: k-zoom var(--t, .6s) var(--d, 0s) cubic-bezier(.2, .9, .3, 1) backwards; }
+.k-draw path, path.k-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: k-draw var(--t, 1.6s) var(--d, .2s) ease-out backwards; }
+@keyframes k-pop { from { transform: scale(0) rotate(-25deg); } }
+@keyframes k-drop { from { transform: translateY(-620px); } }
+@keyframes k-rise { from { transform: translateY(300px); } }
+@keyframes k-grow { from { transform: scaleY(0); } }
+@keyframes k-left { from { transform: translateX(-380px); } }
+@keyframes k-right { from { transform: translateX(380px); } }
+@keyframes k-peek { from { transform: translateY(110%); } }
+@keyframes k-zoom { from { transform: scale(2.6); opacity: 0; } }
+@keyframes k-draw { from { stroke-dashoffset: 1; } }
+/* Alive: loop forever */
+.k-blink { animation: k-blink 4.3s calc(var(--i, 0) * -.7s + var(--d, 0s)) infinite; }
+.k-bob { animation: k-bob var(--t, 1.8s) calc(var(--i, 0) * -.23s) ease-in-out infinite alternate; }
+.k-float { animation: k-float var(--t, 5s) calc(var(--i, 0) * -.6s) ease-in-out infinite alternate; }
+.k-sway { animation: k-sway var(--t, 2.4s) calc(var(--i, 0) * -.2s) ease-in-out infinite alternate; }
+.k-breathe { animation: k-breathe var(--t, 1.6s) calc(var(--i, 0) * -.2s) ease-in-out infinite alternate; }
+.k-jelly { animation: k-jelly var(--t, 2.6s) calc(var(--i, 0) * .09s) infinite; }
+.k-wiggle { animation: k-wiggle var(--t, .5s) calc(var(--i, 0) * -.13s) ease-in-out infinite alternate; }
+.k-stomp { animation: k-stomp var(--t, .5s) calc(var(--i, 0) * -.17s) cubic-bezier(.5, 0, .5, 1) infinite alternate; }
+.k-wave { animation: k-wave var(--t, .55s) ease-in-out infinite alternate; }
+.k-spin { animation: k-spin var(--t, 24s) linear infinite; }
+.k-swim { animation: k-swim var(--t, 6s) calc(var(--i, 0) * -.9s) ease-in-out infinite alternate; }
+.k-pulse { animation: k-pulse var(--t, 1s) calc(var(--i, 0) * -.1s) ease-in-out infinite alternate; }
+.k-drip { animation: k-drip var(--t, 1.7s) ease-in infinite; }
+.k-tada { animation: k-tada var(--t, 2.8s) var(--d, 0s) infinite; }
+@keyframes k-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
+@keyframes k-bob { to { transform: translateY(calc(var(--a, 1) * -9px)); } }
+@keyframes k-float { to { transform: translate(calc(var(--a, 1) * 10px), calc(var(--a, 1) * -14px)) rotate(calc(var(--a, 1) * 5deg)); } }
+@keyframes k-sway { from { transform: rotate(calc(var(--a, 1) * -4deg)); } to { transform: rotate(calc(var(--a, 1) * 4deg)); } }
+@keyframes k-breathe { to { transform: scale(1.03, .96); } }
+@keyframes k-jelly { 0%, 60%, 100% { transform: none; } 68% { transform: scale(1.18, .8); } 78% { transform: scale(.86, 1.16) translateY(-6%); } 88% { transform: scale(1.05, .96); } }
+@keyframes k-wiggle { from { transform: rotate(calc(var(--a, 1) * -3deg)); } to { transform: rotate(calc(var(--a, 1) * 3deg)); } }
+@keyframes k-stomp { from { transform: scale(1.06, .92); } to { transform: translateY(calc(var(--a, 1) * -12px)) scale(.97, 1.05); } }
+@keyframes k-wave { from { transform: rotate(calc(var(--a, 1) * -14deg)); } to { transform: rotate(calc(var(--a, 1) * 14deg)); } }
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@keyframes k-swim { from { transform: translateX(calc(var(--a, 1) * -16px)); } to { transform: translateX(calc(var(--a, 1) * 16px)); } }
+@keyframes k-pulse { to { transform: scale(calc(1 + var(--a, 1) * .1)); } }
+@keyframes k-drip { 0% { transform: none; opacity: 1; } 85% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(30px); opacity: 0; } }
+@keyframes k-tada { 0%, 70%, 100% { transform: none; } 76% { transform: scale(.9) rotate(-5deg); } 82%, 90% { transform: scale(1.14) rotate(5deg); } 86%, 94% { transform: scale(1.14) rotate(-5deg); } }
+/* Lettering */
+.k-letters { display: inline; }
+.k-word { display: inline-block; white-space: nowrap; }
+.k-turn, .k-letters b { display: inline-block; font-weight: inherit; }
+.k-letters b { transform-origin: 50% 100%; }
+.k-label { font-size: 13px; font-weight: 700; }
+/* Something to tap: a small nudge that invites a finger */
+[data-poke] { cursor: pointer; }
+.k-hint { transform-box: fill-box; transform-origin: 50% 50%; animation: k-tada 3.2s 1.6s infinite; }
 
 /* STORY CSS HERE */
 </style>
@@ -67,17 +142,27 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
 .yw-paused .story, .yw-paused .story *, .yw-paused .story *::before, .yw-paused .story *::after {
   animation-play-state: paused !important; }
 .yw-grid .yw-cell { display: block; width: var(--yw-gw); height: var(--yw-gh); border-radius: 8px; cursor: pointer;
-  transform: translate(var(--yw-x), var(--yw-y)); outline: 1px solid rgba(127, 127, 127, .4); }
+  transform: translate(var(--yw-x), var(--yw-y)) rotate(calc(var(--yw-tilt, 0deg) * var(--yw-turn)));
+  box-shadow: 0 0 0 var(--yw-edge, 0px) var(--yw-edge-ink, #fff), 0 4px 14px rgba(0, 0, 0, .3);
+  animation: yw-deal .5s calc(var(--i) * 45ms) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes yw-deal { from { opacity: 0; translate: 0 60px; scale: .6; } }
+.yw-grid .yw-cell:hover { z-index: 2; scale: 1.06; }
 .yw-grid .yw-cell:focus-visible { outline: 3px solid var(--yw-ink-now, #fff); outline-offset: 2px; }
 .yw-grid .yw-scale { transform: scale(var(--yw-gs)); pointer-events: none; }
+/* The backdrop may move, the thumbnails do not. */
 .yw-grid .story, .yw-grid .story *, .yw-grid .story *::before, .yw-grid .story *::after {
   animation: none !important; transition: none !important; }
 .yw-head { display: none; position: absolute; z-index: 2; left: 16px; right: 16px; top: 26px; margin: 0;
-  font: 700 18px/1.2 system-ui, sans-serif; color: var(--yw-ink-now, #fff); }
+  font: 700 var(--yw-room-size, 22px)/1.1 var(--yw-room-font, system-ui, sans-serif); color: var(--yw-ink-now, #fff); }
 .yw-grid .yw-head { display: block; }
+.yw-back { display: none; position: absolute; left: 0; top: 0; }
+.yw-grid .yw-back { display: block; transform: scale(var(--yw-s)); }
+.yw-bit { position: absolute; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+[data-poke]:focus-visible { outline: 3px solid var(--yw-ink-now, #fff); outline-offset: 3px; }
 .yw-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: reduce) {
-  .story, .story *, .story *::before, .story *::after { animation: none !important; transition: none !important; }
+  .story, .story *, .story *::before, .story *::after, .gallery, .gallery *, .yw-grid .yw-cell {
+    animation: none !important; transition: none !important; }
 }
 
 .yw-share { position: absolute; z-index: 4; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px;
@@ -98,11 +183,12 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
 </main>
 <script>window.YW_LABELS = {"share": "Share story", "working": "Rendering…", "saved": "PNG saved. Upload it to your story from there.", "failed": "Could not render this story.", "all": "All stories", "open": "Open story", "story": "Story", "memory": "From the AI's memory, not from logs", "player": "Year wrap stories"};</script>
 <script>
-/* Story engine: tap, hold, keys, progress and the preview grid. No network, no dependencies. */
+/* Story engine: tap, hold, keys, pokes, progress and the preview grid. No network, no dependencies. */
 (function () {
   'use strict';
   var L = window.YW_LABELS, root = document.documentElement, host = document.getElementById('yw');
   var stories = Array.prototype.slice.call(host.querySelectorAll('section.story'));
+  var stills = stories.map(function (s) { return s.cloneNode(true); });   // the finished picture, for the PNG
   var last = stories.length, now = 0, spent = 0, tick = 0, holds = {};
   var calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -123,12 +209,74 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   live.setAttribute('aria-live', 'polite');
   head.textContent = L.all;
 
+  var gallery = host.querySelector('section.gallery');
+  if (gallery) {   // the model's own backdrop for the last page
+    make('div', 'yw-scale yw-back', frame).appendChild(gallery);
+    head.textContent = gallery.getAttribute('data-title') || L.all;
+  }
+
   var cells = stories.map(function (story) {
     var cell = make('div', 'yw-cell', frame);
     make('div', 'yw-scale', cell).appendChild(story);
     return cell;
   });
   var fills = cells.concat([0]).map(function () { return make('b', '', make('i', '', bars)); });
+
+  // <b data-count>1,284</b> counts up when the story opens. The markup already holds the final text.
+  var counts = stories.map(function (story) {
+    return Array.prototype.map.call(story.querySelectorAll('[data-count]'), function (el) {
+      var text = el.textContent, digits = text.replace(/[^0-9]/g, '');
+      return { el: el, text: text, to: /^[0-9][0-9.,]*$/.test(text.trim()) ? Number(digits) : 0, sep: (/[.,]/.exec(text) || [''])[0] };
+    });
+  });
+
+  function count(i, part) {
+    counts[i].forEach(function (c) {
+      var n = String(Math.round(c.to * (1 - Math.pow(1 - part, 3))));
+      c.el.textContent = part >= 1 || !c.to ? c.text : n.replace(/\B(?=(\d{3})+$)/g, c.sep);
+    });
+  }
+
+  // [data-poke] steps through data-poked="1", "2"… and back. The story carries the same value for CSS.
+  function poke(el) {
+    var story = el.closest('.story'), step = (Number(el.getAttribute('data-poked')) || 0) + 1;
+    if (step > (Number(el.getAttribute('data-steps')) || 1)) { step = 0; }
+    [el, story].forEach(function (x) {
+      if (step) { x.setAttribute('data-poked', step); } else { x.removeAttribute('data-poked'); }
+    });
+    if (el.hasAttribute('data-burst') && !calm.matches) { burst(el, el.getAttribute('data-burst')); }
+    spent = Math.min(spent, length(now) * 0.35);
+  }
+
+  function burst(el, ref) {
+    var layer = el.closest('.yw-scale'), at = el.getBoundingClientRect(), box = layer.getBoundingClientRect(), k = box.width / 360;
+    for (var i = 0; i < 16; i++) {
+      var bit = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      bit.setAttribute('class', 'yw-bit');
+      bit.style.left = (at.left + at.width / 2 - box.left) / k + 'px';
+      bit.style.top = (at.top + at.height / 2 - box.top) / k + 'px';
+      use.setAttribute('href', ref);
+      bit.appendChild(use);
+      layer.appendChild(bit);
+      var a = Math.PI * 2 * i / 16 + Math.random(), r = 90 + Math.random() * 120, x = Math.cos(a) * r, y = Math.sin(a) * r;
+      var turn = 'rotate(' + Math.round(Math.random() * 720 - 360) + 'deg)', size = 0.35 + Math.random() * 0.4;
+      bit.animate([{ transform: 'translate(0,0) scale(.1)' },
+        { transform: 'translate(' + x + 'px,' + (y - 50) + 'px) ' + turn + ' scale(' + size + ')', offset: 0.5 },
+        { transform: 'translate(' + x * 1.25 + 'px,' + (y + 330) + 'px) ' + turn + ' scale(' + size + ')' }],
+      { duration: 1300 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.5,1)' }).onfinish = (function (b) { return function () { b.remove(); }; })(bit);
+    }
+  }
+
+  function reset() {
+    host.querySelectorAll('[data-poked]').forEach(function (el) { el.removeAttribute('data-poked'); });
+    host.querySelectorAll('.yw-bit').forEach(function (el) { el.remove(); });
+  }
+
+  host.querySelectorAll('[data-poke]').forEach(function (el) {
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', el.getAttribute('data-poke'));
+  });
 
   function name(i) {
     return stories[i].getAttribute('data-title') || L.story + ' ' + (i + 1);
@@ -150,10 +298,13 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     root.classList.toggle('yw-desk', desk);
     var set = { w: w + 'px', h: h + 'px', s: s, gw: best + 'px', gh: best * 16 / 9 + 'px', gs: best / 360 };
     Object.keys(set).forEach(function (k) { frame.style.setProperty('--yw-' + k, set[k]); });
-    var left = (w - cols * best - (cols - 1) * gap) / 2;
+    var used = Math.ceil(last / cols), tall = best * 16 / 9, down = top + Math.max(0, h - top - pad - used * tall - (used - 1) * gap) / 2;
     cells.forEach(function (cell, i) {
-      cell.style.setProperty('--yw-x', left + (i % cols) * (best + gap) + 'px');
-      cell.style.setProperty('--yw-y', top + Math.floor(i / cols) * (best * 16 / 9 + gap) + 'px');
+      var row = Math.floor(i / cols), here = row === used - 1 ? last - row * cols : cols;   // a short last row sits in the middle
+      cell.style.setProperty('--yw-x', (w - here * best - (here - 1) * gap) / 2 + (i % cols) * (best + gap) + 'px');
+      cell.style.setProperty('--yw-y', down + row * (tall + gap) + 'px');
+      cell.style.setProperty('--yw-turn', [-1, 0.7, -0.5, 1][i % 4]);
+      cell.style.setProperty('--i', i);
     });
   }
 
@@ -164,8 +315,10 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   }
 
   function go(to, focus) {
+    if (now < last) { count(now, 1); }
     now = Math.max(0, Math.min(last, to));
     spent = 0;
+    reset();
     var grid = now === last;
     root.classList.toggle('yw-grid', grid);
     cells.forEach(function (cell, i) {
@@ -181,6 +334,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     frame.style.setProperty('--yw-ink-now', grid ? 'var(--yw-room-ink, #fff)' : ink || '#fff');
     live.textContent = grid ? L.all : name(now) + ' (' + (now + 1) + '/' + last + ')';
     paint(grid || calm.matches ? 1 : 0);
+    if (!grid && !calm.matches) { count(now, 0); }
     if (focus) { (grid ? cells[0] : frame).focus({ preventScroll: true }); }
     document.dispatchEvent(new CustomEvent('yw:change', { detail: { index: grid ? -1 : now } }));
   }
@@ -195,7 +349,10 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     tick = t;
     if (now < last && !calm.matches && !Object.keys(holds).length) {
       spent += gone;
-      if (spent >= length(now)) { go(now + 1); } else { paint(spent / length(now)); }
+      if (spent >= length(now)) { go(now + 1); } else {
+        paint(spent / length(now));
+        if (spent < 1400) { count(now, Math.min(1, spent / 1200)); }
+      }
     }
     requestAnimationFrame(run);
   }
@@ -203,7 +360,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   var press = null;
   frame.addEventListener('pointerdown', function (e) {
     if (e.button || e.target.closest('button') || now === last) { return; }
-    press = { x: e.clientX, y: e.clientY, at: e.timeStamp, id: e.pointerId };
+    press = { x: e.clientX, y: e.clientY, at: e.timeStamp, id: e.pointerId, poke: e.target.closest('[data-poke]') };
     hold('press', true);
   });
   addEventListener('pointerup', function (e) {
@@ -212,6 +369,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     press = null;
     hold('press', false);
     if (e.timeStamp - p.at > 280 || Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) > 24) { return; }
+    if (p.poke) { poke(p.poke); return; }
     go(now + (p.x - box.left < box.width * 0.34 ? -1 : 1));
   });
   addEventListener('pointercancel', function () { press = null; hold('press', false); });
@@ -229,6 +387,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     else if (e.key === 'Home') { go(0, true); }
     else if (e.key === 'End') { go(last, true); }
     else if ((e.key === 'Enter' || e.key === ' ') && cell && now === last) { go(cells.indexOf(cell), true); }
+    else if ((e.key === 'Enter' || e.key === ' ') && now < last && e.target.closest && e.target.closest('[data-poke]')) { poke(e.target.closest('[data-poke]')); }
     else if (e.key === ' ' && !button) { hold('key', !holds.key); }
     else { return; }
     e.preventDefault();
@@ -236,7 +395,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   document.addEventListener('visibilitychange', function () { hold('hidden', document.hidden); });
   addEventListener('resize', layout);
 
-  window.YW = { stories: stories, frame: frame, hold: hold, go: go, index: function () { return now; } };
+  window.YW = { stories: stories, stills: stills, frame: frame, hold: hold, go: go, index: function () { return now; } };
   root.classList.add('yw-on');
   layout();
   go(0);
@@ -267,7 +426,9 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
     css.textContent = document.getElementById('yw-story-css').textContent +
       '.story,.story *,.story *::before,.story *::after{animation:none!important;transition:none!important}';
     box.appendChild(css);
-    box.appendChild(YW.stories[i].cloneNode(true));
+    var shared = document.querySelector('#yw > svg.shared');
+    if (shared) { box.appendChild(shared.cloneNode(true)); }
+    box.appendChild(YW.stills[i].cloneNode(true));
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 360 640">' +
       '<foreignObject x="0" y="0" width="360" height="640">' + new XMLSerializer().serializeToString(box) +
       '</foreignObject></svg>';

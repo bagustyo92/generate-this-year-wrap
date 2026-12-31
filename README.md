@@ -4,18 +4,19 @@ Label: PUBLIC
 
 Skill untuk AI agent yang bikin **year wrap** dari riwayat obrolan AI kamu sendiri: isinya ala Spotify Wrapped, formatnya Instagram Story. Buat seru-seruan, sekalian lihat apa saja yang kamu kerjakan setahun ini. Bukan KPI: tidak ada skor, tidak dibandingkan dengan orang lain.
 
-| Demo personal | Demo kerja |
-|---|---|
-| ![Halaman terakhir wrap personal](demo/screenshots/personal-phone-grid.png) | ![Halaman terakhir wrap kerja](demo/screenshots/work-phone-grid.png) |
+| Sari, personal | Sari, kerja | Bimo, personal | Bimo, kerja |
+|---|---|---|---|
+| ![Semua story Sari, personal](demo/screenshots/sari-personal-grid.png) | ![Semua story Sari, kerja](demo/screenshots/sari-work-grid.png) | ![Semua story Bimo, personal](demo/screenshots/bimo-personal-grid.png) | ![Semua story Bimo, kerja](demo/screenshots/bimo-work-grid.png) |
 
-Semua data di demo karangan. Buka [demo/wrap-personal.html](demo/wrap-personal.html) atau [demo/wrap-work.html](demo/wrap-work.html) di browser.
+Sari dan Bimo itu orang karangan, semua datanya juga. Keempat wrap ini dibuat agent yang cuma dikasih skill dan data mereka, tanpa contoh. Setelah itu hanya kontras dan posisi beberapa teks yang dirapikan. Unduh lalu buka di browser: [Sari personal](demo/sari/wrap-personal.html), [Sari kerja](demo/sari/wrap-work.html), [Bimo personal](demo/bimo/wrap-personal.html), [Bimo kerja](demo/bimo/wrap-work.html).
 
 ## Yang kamu dapat
 
 - `wrap-personal.html`: tiap story punya tombol bagikan. Story yang terbuka dirender jadi PNG 1080x1920, lalu masuk ke share sheet HP kalau browsernya mendukung. Kalau tidak, PNG-nya diunduh. Skill ini tidak posting langsung ke Instagram.
 - `wrap-work.html`: versi kerja, hanya tema besar seperti "payroll". Tidak ada tombol bagikan sama sekali. Baca dulu sebelum dikirim ke siapa pun.
 - Satu file HTML per wrap, tanpa koneksi jaringan. Ketuk kanan/kiri, tahan untuk jeda, panah di keyboard. Halaman terakhir menampilkan semua story sekaligus.
-- Desainnya dibuat ulang oleh model tiap kali jalan, jadi dua wrap tidak akan mirip.
+- Tiap story itu adegan bergambar, bukan kartu angka. Ada karakter yang dikarang dari tahunmu sendiri, dan beberapa gambar bereaksi kalau diketuk.
+- Dunianya dikarang ulang tiap kali jalan. Skill mengocok kartu ide, meminta beberapa sketsa, dan menjauhi konsep wrap kamu sebelumnya.
 
 ## Pasang
 
@@ -48,7 +49,7 @@ Lalu ketik: **"bikin year wrap 2026 dari riwayat chat aku"**, atau `/generate-th
 | Gemini CLI, Codex CLI, OpenCode, ekspor ChatGPT/Claude, tool lain | Belum diuji. Agent mengubahnya ke [format sederhana](skills/generate-this-year-wrap/references/normalized-format.md) dengan [panduan ini](skills/generate-this-year-wrap/references/other-tools.md) |
 | Chat web tanpa akses skrip | Belum diuji. Pakai [prompt salin-tempel](skills/generate-this-year-wrap/references/web-chat-prompt.md), hasilnya tanpa angka |
 
-Tampilan, navigasi, dan PNG diuji di Chrome (macOS). Safari, Firefox, dan share sheet di HP sungguhan belum diuji. Di HP, buka file-nya di browser, bukan di pratinjau file.
+Tampilan, navigasi, gambar yang bisa diketuk, dan PNG diuji di Chrome (macOS). Safari, Firefox, dan share sheet di HP sungguhan belum diuji. Di HP, buka file-nya di browser, bukan di pratinjau file.
 
 ## Dari mana angkanya
 
@@ -58,6 +59,12 @@ Semua angka dihitung skrip dari log. Model hanya menulis cerita dan desain, dan 
 - Pesan yang tercatat di dua tempat dihitung sekali.
 - Commit dihitung dari repo git lokal, hanya yang kamu tulis, tanpa mengubah apa pun.
 - Claude Code menghapus transkrip lama secara berkala, jadi bulan-bulan awal bisa terlihat lebih sepi dari aslinya.
+
+## Bahan gambar
+
+Skill membawa [creative kit](skills/generate-this-year-wrap/references/creative-kit.md): wajah, tangan dan kaki, bentuk, pola, tekstur, gerakan, dan tumpukan benda yang jumlahnya diambil dari angka asli. Ini bahan mentah, bukan template. Lihat isinya dengan `python3 skills/generate-this-year-wrap/scripts/yearwrap.py kit`. Semua gambar di kit dibuat untuk repo ini.
+
+Ada 20 font dari [google/fonts](https://github.com/google/fonts), semuanya SIL Open Font License 1.1, dipotong ke huruf Latin. Teks lisensi tiap font ada di sebelah file font-nya, di `assets/kit/fonts/`. Hanya font yang dipakai yang ikut masuk ke HTML.
 
 ## Privasi
 
@@ -71,15 +78,17 @@ Semua angka dihitung skrip dari log. Model hanya menulis cerita dan desain, dan 
 
 ```sh
 python3 -m unittest discover -s tests     # pembaca riwayat, penyamaran, pembagian, builder
-node tests/browser_check.mjs              # demo di Chrome sungguhan (Node 22+)
+node tests/browser_check.mjs              # semua demo di Chrome sungguhan (Node 22+)
+node tests/browser_check.mjs DIR FILE     # wrap kamu sendiri, gambarnya masuk ke DIR
 python3 demo/make_demo.py                 # bangun ulang demo dari data karangan
+python3 tests/make_fonts.py               # ambil ulang font dan lisensinya (butuh fonttools dan brotli)
 python3 tests/make_web_prompt.py          # perbarui prompt chat web setelah engine berubah
 ```
 
 ## English
 
-An agent skill that turns your own AI chat history into a "year wrap": Spotify Wrapped content in an Instagram Story format, as two offline HTML files. The personal one can share each story as a 1080x1920 PNG. The work one is high level and has no share button.
+An agent skill that turns your own AI chat history into a "year wrap": Spotify Wrapped content in an Instagram Story format, as two offline HTML files. Every story is an illustrated, animated scene with a character invented from your year. The personal one can share each story as a 1080x1920 PNG. The work one is high level and has no share button.
 
 Install by linking `skills/generate-this-year-wrap` into your tool's skills folder (see the commands above), then ask: "make my 2026 year wrap". Needs Python 3.8+ and git.
 
-Every number comes from a bundled read-only script. Human chats and agent runs are counted separately, and anything of unclear origin is not counted as yours. The model sees only aggregates, session titles and short masked prompt excerpts. Masking can miss things, so a numbers-only mode exists. Built-in readers for Claude Code, Cursor and VS Code Copilot are tested on real data on macOS. Linux and Windows paths, other tools, exports, web chats, Safari, Firefox and real phones are untested.
+Every number comes from a bundled read-only script. Human chats and agent runs are counted separately, and anything of unclear origin is not counted as yours. The model sees only aggregates, session titles and short masked prompt excerpts. Masking can miss things, so a numbers-only mode exists. Fonts are SIL OFL 1.1 from google/fonts, each with its licence file. Built-in readers for Claude Code, Cursor and VS Code Copilot are tested on real data on macOS. Linux and Windows paths, other tools, exports, web chats, Safari, Firefox and real phones are untested.
