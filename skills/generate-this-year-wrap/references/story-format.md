@@ -4,13 +4,13 @@ One file per wrap, made of four kinds of blocks and nothing else. The builder ad
 
 ```html
 <style>
-  :root { --yw-room: #ff6b00; --yw-room-font: "Bagel Fat One"; }
-  .story { --yw-ink: #fff; font-family: Fredoka, sans-serif; }
-  .s1 { background: #ffc800; }
+  :root { --yw-room: #2f6f73; --yw-room-font: "Gloock"; }
+  .story { --yw-ink: #fff; font-family: Figtree, sans-serif; }
+  .s1 { background: #8fc7bd; }
 </style>
 <svg class="shared" aria-hidden="true">
-  <symbol id="bun" overflow="visible">…</symbol>
-  <defs>{{kit:material id=clay type=clay}}</defs>
+  <symbol id="seed" overflow="visible">…</symbol>
+  <defs><linearGradient id="dusk">…</linearGradient></defs>
 </svg>
 <section class="story s1" data-title="Short name" data-duration="8000">
   <svg class="scene" viewBox="0 0 360 640" aria-hidden="true">… the whole picture …</svg>
@@ -30,7 +30,7 @@ One file per wrap, made of four kinds of blocks and nothing else. The builder ad
 
 - Every story is a fixed 360x640 px canvas. The engine scales it, and the PNG is the same canvas at 3x. Use px. No `vw`/`vh`, no `position: fixed`.
 - Keep text out of the top 28 px (progress bar) and the bottom 64 px (share button). The picture fills the whole canvas, edge to edge.
-- Smallest text 13 px. Contrast at least 4.5:1, 3:1 for large text. Text over a busy picture needs its own shape: a bubble, a banner, a sign.
+- Smallest text 13 px. Contrast at least 4.5:1, 3:1 for large text. Text over a busy picture needs a calm area of its own.
 - Style `.story` and your own classes, never `html` or `body`. `.story` text is `position: static` unless you place it.
 
 ## What is allowed
@@ -52,13 +52,13 @@ The base style must be the **final** state. Animate *from* something. The PNG, t
 | `raw` | value as stored, for CSS and SVG |
 | `pct` | rounded with a percent sign |
 | `month`, `weekday` | name from a month number (1 = January) or weekday number (0 = Monday) |
-| `hour` | 23:00 |
+| `hour` | 23:00, in Indonesian 23.00; also for clock times such as `top.latest_prompt.time\|hour` |
 | `date` | 4 May |
 
 Common paths (open `stats.json` for all of them; list positions start at 0, so `months.0` is January):
 
 - `human.prompts`, `human.chats`, `human.active_days`, `human.longest_streak.days`, `human.prompts_per_chat`, `human.first_day|date`
-- `top.month.month|month`, `top.day.date|date`, `top.day.prompts`, `top.hour.hour|hour`, `top.longest_chat.prompts`, `top.latest_prompt.time`
+- `top.month.month|month`, `top.day.date|date`, `top.day.prompts`, `top.hour.hour|hour`, `top.longest_chat.prompts`, `top.latest_prompt.time|hour`
 - `months.N.prompts`, `months.N.share_of_top`, `hours.N.share_of_top`, `weekdays.N.share|pct`, `weekend.share|pct`, `parts_of_day.night.share|pct` (night 0 to 5, morning 5 to 12, afternoon 12 to 18, evening 18 to 24)
 - `habits.thanks`, `habits.please`, `habits.why`, `habits.fix`, `habits.again`, `habits.sorry`, `habits.questions`, `habits.one_word_yes`, `habits.median_words`: prompts that contain such a word in English or Indonesian, so call them that
 - `commits.total`, `commits.active_days`, `commits.months.N.commits`, `commits.top_day.commits`
@@ -73,11 +73,11 @@ A value can be missing (`null`, or no `habits` when there is no text). Leave tha
 
 ## The builder also refuses
 
-Fewer than 25 drawn pieces in a story, more than 40 words, a story where nothing moves, a character that is absent from most stories or from the last one, the same `data-mascot` action twice, fewer than two pokes, system fonts only, and a missing gallery. Passing these is the floor, not the goal. `--plain` skips them, only when the user asked for a plain wrap.
+What does not fit the mood: the list is at the end of `mood-elegant.md` and `mood-playful.md`. `--plain` skips those rules, only when the user asked for a plain wrap.
 
 ## Theming the engine
 
 - On `.story` or one story: `--yw-ink` (progress bar colour there).
-- On `:root`: `--yw-room` (page background), `--yw-room-ink`, `--yw-room-font`, `--yw-room-size` (heading of the last page), `--yw-tilt` (such as `3deg`, tilts the thumbnails), `--yw-edge` and `--yw-edge-ink` (border around thumbnails, such as `4px` `#fff`), `--yw-share-bg`, `--yw-share-ink`, `--yw-radius` (share button).
+- On `:root`: `--yw-room` (background of the last page), `--yw-room-ink`, `--yw-room-font`, `--yw-room-size` (heading of the last page), `--yw-tilt` (such as `3deg`, tilts the thumbnails, playful only), `--yw-edge` and `--yw-edge-ink` (border around thumbnails, such as `4px` `#fff`), `--yw-share-bg`, `--yw-share-ink`, `--yw-radius` (share button; in the elegant mood it is an outline in the story's `--yw-ink` unless you set these), `--yw-room-weight`, `--yw-thumb` (corner radius of the thumbnails, elegant only).
 
 Languages other than English and Indonesian: pass `--labels labels.json` with your translations of `share`, `working`, `saved`, `failed`, `all`, `open`, `story`, `memory`, `player`. Month and weekday names are then best avoided, or written by hand.

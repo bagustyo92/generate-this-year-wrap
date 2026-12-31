@@ -27,6 +27,11 @@ FONTS = {   # folder: (file, axes to pin or limit)
     "darumadropone": ("DarumadropOne-Regular.ttf", None), "gasoekone": ("GasoekOne-Regular.ttf", None),
     "boldonse": ("Boldonse-Regular.ttf", None), "sourgummy": ("SourGummy[wdth,wght].ttf", {"wdth": 100, "wght": 800}),
     "delagothicone": ("DelaGothicOne-Regular.ttf", None), "rampartone": ("RampartOne-Regular.ttf", None),
+    "gloock": ("Gloock-Regular.ttf", None), "youngserif": ("YoungSerif-Regular.ttf", None),
+    "bodonimoda": ("BodoniModa[opsz,wght].ttf", {"opsz": 28, "wght": (400, 700)}), "brygada1918": ("Brygada1918[wght].ttf", {"wght": (400, 700)}),
+    "syne": ("Syne[wght].ttf", {"wght": (400, 800)}), "familjengrotesk": ("FamiljenGrotesk[wght].ttf", {"wght": (400, 700)}),
+    "bricolagegrotesque": ("BricolageGrotesque[opsz,wdth,wght].ttf", {"opsz": 48, "wdth": 100, "wght": (300, 700)}),
+    "jost": ("Jost[wght].ttf", {"wght": (300, 600)}), "figtree": ("Figtree[wght].ttf", {"wght": (400, 700)}),
     "fredoka": ("Fredoka[wdth,wght].ttf", {"wdth": 100, "wght": (400, 700)}), "nunito": ("Nunito[wght].ttf", {"wght": (400, 900)}),
 }
 LATIN = list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026,

@@ -17,23 +17,8 @@ TOOL = os.path.join(HERE, "..", "skills", "generate-this-year-wrap", "scripts", 
 YEAR = 2026
 SHORT = ["gas", "oke", "lanjut", "yes"]
 PEOPLE = {
-    "sari": {
-        "seed": 11, "weight": [2, 3, 9, 14, 6, 4, 3, 8, 12, 7, 5, 16], "lang": "id", "agents": .3,
-        "folders": {   # name: (area, share, hours, texts)
-            "klinik-jadwal": ("kerja", .55, (8, 9, 10, 13, 14, 15), [
-                "jadwal dokter bentrok lagi, tolong rapiin aturannya", "bikin pengingat janji temu yang nadanya nggak galak",
-                "laporan bulanan kok kolomnya geser", "tolong tulis tes buat antrean pasien", "ringkas catatan rapat jadi lima poin",
-                "kenapa tombol simpan harus diklik dua kali"]),
-            "ukulele-tuner": ("hobby", .3, (20, 21, 22, 23), [
-                "bikin tuner ukulele yang bisa dipakai pas berisik", "kenapa senar A selalu dibilang fals padahal udah pas",
-                "tambahin mode latihan kord C ke G7", "suaranya kaya nyamuk, benerin dong", "tolong bikin metronom yang ketuknya lucu"]),
-            "akuarium-mini": ("hobby", .22, (21, 22, 6), [
-                "hitung jadwal ganti air akuarium tiga puluh liter", "keong hias aku kabur lagi, bikin catatan jumlah keong",
-                "bikin grafik suhu air", "kenapa tanaman airnya copot semua"]),
-            "komik-strip": ("hobby", .1, (22, 23, 0), ["ide komik empat panel soal kucing kantor", "rapiin tata letak balon kata", "judul komiknya garing, kasih yang lain"]),
-        }},
     "bimo": {
-        "seed": 23, "weight": [12, 9, 5, 4, 3, 15, 13, 6, 4, 3, 8, 10], "lang": "en", "agents": .7,
+        "seed": 23, "weight": [12, 9, 5, 4, 3, 15, 13, 6, 4, 3, 8, 10], "lang": "en", "mood": "playful", "agents": .7,
         "folders": {
             "parcel-sorter": ("work", .5, (7, 8, 9, 10, 11, 16), [
                 "labels print upside down on the new printer", "make the packing list group by shelf", "why does the stock count drift by one every night",
@@ -43,6 +28,18 @@ PEOPLE = {
                 "again: the tracking script drifts left", "please make a red night mode that does not blind me"]),
             "chili-tracker": ("hobby", .2, (17, 18, 12), ["my chilies are taller than me, track that", "remind me to water the peppers", "why are the leaves curling again", "hot sauce label ideas, sillier"]),
             "bike-bell-synth": ("hobby", .16, (15, 21), ["make a synth out of my bicycle bell recording", "it sounds like a sad duck, fix it", "add a drum pad with kitchen sounds"]),
+        }},
+    "nara": {
+        "seed": 41, "weight": [4, 6, 5, 3, 7, 9, 5, 13, 15, 9, 4, 2], "lang": "id", "mood": "elegant", "agents": .5,
+        "folders": {
+            "feri-jadwal": ("kerja", .6, (6, 7, 9, 10, 13, 14), [
+                "jadwal feri berubah kalau ombak tinggi, bikin aturannya", "papan keberangkatan kok telat lima menit terus", "tolong ringkas laporan penumpang mingguan",
+                "kenapa kapal terakhir hilang dari daftar", "tulis tes buat pergantian jadwal musim hujan", "bikin pengumuman delay yang sopan tapi jujur"]),
+            "radio-malam": ("hobby", .3, (22, 23, 0, 1), [
+                "bikin catatan stasiun radio gelombang pendek yang ketangkep", "ini suara apa, kayak orang baca angka", "kenapa sinyalnya bagus cuma pas hujan",
+                "tolong gambar grafik kekuatan sinyal semalam", "antena dari jemuran, masuk akal nggak"]),
+            "terarium-lumut": ("hobby", .22, (6, 17, 18), ["lumutnya menguning lagi, salah siapa", "hitung jadwal semprot air", "catat tiap ada jamur kecil yang muncul", "nama buat siput yang numpang tinggal"]),
+            "peta-tangga": ("hobby", .16, (16, 20), ["petain semua tangga umum di kota aku", "kenapa jumlah anak tangganya beda naik sama turun", "tolong bikin rute paling sedikit nanjak"]),
         }},
 }
 
@@ -98,7 +95,7 @@ def rebuild(person):
         for kind in ("personal", "work"):
             source = os.path.join(HERE, person, "stories-%s.html" % kind)
             if os.path.exists(source):
-                tool("build", "--kind", kind, "--stories", source, "--lang", PEOPLE[person]["lang"])
+                tool("build", "--kind", kind, "--stories", source, "--lang", PEOPLE[person]["lang"], "--mood", PEOPLE[person]["mood"])
                 shutil.copyfile(os.path.join(out, "wrap-%s.html" % kind), os.path.join(HERE, person, "wrap-%s.html" % kind))
     finally:
         shutil.rmtree(home)

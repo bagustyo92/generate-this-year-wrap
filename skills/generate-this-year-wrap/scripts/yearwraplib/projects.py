@@ -194,7 +194,7 @@ def find_repos(root, depth=3):
     return found
 
 
-def commits(repo_dir, year, emails):
+def commits(repo_dir, year, emails, until=None):
     """{identity: local date} for the user's own non-merge commits. Reads only local objects."""
     mine = {e.lower() for e in emails if e}
     own = git(repo_dir, "config", "user.email").strip().lower()
@@ -210,7 +210,7 @@ def commits(repo_dir, year, emails):
         if len(parts) != 3 or parts[1].lower() not in mine or not parts[0].isdigit():
             continue
         when = dt.datetime.fromtimestamp(int(parts[0]))
-        if when.year == year:
+        if when.year == year and (until is None or int(parts[0]) <= until.timestamp()):
             # Same author time and subject = one commit, even after a rebase, cherry-pick or second clone.
             ident = hashlib.sha1(("%s|%s|%s" % (parts[0], parts[1].lower(), parts[2])).encode()).hexdigest()
             out[ident] = when.date()

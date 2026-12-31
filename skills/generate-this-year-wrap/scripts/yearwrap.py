@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Year wrap toolbox: scan -> stats -> spark -> build -> look -> check. Standard library only, offline, read-only on history."""
 import argparse
+import datetime as dt
 import json
 import os
 import sys
@@ -10,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from yearwraplib import projects as pj          # noqa: E402
 from yearwraplib import look, readers, spark, stats, wrap    # noqa: E402
-from yearwraplib.model import History           # noqa: E402
+from yearwraplib.model import History, parse_ts  # noqa: E402
 
 
 def out_dir(args):
@@ -55,7 +56,21 @@ def read_history(args):
         hist.merge(part)
     for path in args.imports or []:
         readers.read_import(hist, os.path.expanduser(path))
+    end = cutoff(args)
+    if end:
+        hist.prompts = [p for p in hist.prompts if p.ts <= end]
+        hist.agent_runs = {k: v for k, v in hist.agent_runs.items() if v[0] <= end}
     return readers.settle(hist), wanted
+
+
+def cutoff(args):
+    """--until as a moment, else None."""
+    if not getattr(args, "until", None):
+        return None
+    end = parse_ts(args.until)
+    if not end:
+        sys.exit("--until needs a date or time such as 2026-12-30 or 2026-12-30T18:00")
+    return end + dt.timedelta(days=1, seconds=-1) if len(args.until.strip()) == 10 else end
 
 
 def global_email():
@@ -174,7 +189,7 @@ def cmd_stats(args):
     done = {pj.WORK: {}, pj.PERSONAL: {}}
     for key, project in resolver.projects.items():
         if project.repo_dir:
-            done[side_of(key)].update(pj.commits(project.repo_dir, args.year, emails))
+            done[side_of(key)].update(pj.commits(project.repo_dir, args.year, emails, cutoff(args)))
     for ident in set(done[pj.WORK]) & set(done[pj.PERSONAL]):
         del done[pj.PERSONAL][ident]
 
@@ -232,6 +247,7 @@ def main(argv=None):
                            ("stats", cmd_stats, "write the numbers for both wraps")):
         p = sub.add_parser(name, help=text)
         common(p)
+        p.add_argument("--until", metavar="WHEN", help="ignore everything after this moment, to repeat earlier numbers exactly")
         p.add_argument("--source", action="append", help="claude, cursor, copilot (comma separated) or all")
         p.add_argument("--import", dest="imports", action="append", metavar="FILE", help="normalized JSONL")
         p.add_argument("--repo-root", action="append", metavar="DIR", help="also count commits in repos below DIR")
@@ -253,22 +269,25 @@ def main(argv=None):
     p.add_argument("--lang", default="en", help="language of the wrap, e.g. en or id")
     p.add_argument("--title", default="")
     p.add_argument("--labels", help="JSON file that overrides button labels for other languages")
-    p.add_argument("--plain", action="store_true", help="skip the liveliness rules, only when the user asked for a plain wrap")
+    p.add_argument("--plain", action="store_true", help="skip the rules of the mood, only when the user asked for a plain wrap")
+    p.add_argument("--mood", choices=spark.MOODS, default=spark.MOODS[0], help="elegant (default): calm and precise. playful: loud and cartoonish")
     p.set_defaults(run=wrap.cmd_build)
 
     p = sub.add_parser("spark", help="deal random creative cards for the concept step")
     common(p)
     p.add_argument("--kind", choices=[pj.WORK, pj.PERSONAL], required=True)
     p.add_argument("--seed", help="repeat an earlier deal")
+    p.add_argument("--mood", choices=spark.MOODS, default=spark.MOODS[0])
     p.set_defaults(run=spark.cmd_spark)
 
     p = sub.add_parser("kit", help="save pictures of every font, face, shape, pattern and material in the kit")
     common(p)
+    p.add_argument("--mood", choices=spark.MOODS, help="only what this mood may use")
     p.set_defaults(run=look.cmd_kit)
 
     p = sub.add_parser("look", help="save contact sheets of a finished wrap and measure its layout")
     common(p)
-    p.add_argument("--motion", action="store_true", help="also show every story a quarter second in")
+    p.add_argument("--motion", action="store_true", help="also show every story just after it opens (a quarter second, elegant one second)")
     p.add_argument("--poked", action="store_true", help="also show every story after its surprises were tapped once")
     p.add_argument("file")
     p.set_defaults(run=look.cmd_look)

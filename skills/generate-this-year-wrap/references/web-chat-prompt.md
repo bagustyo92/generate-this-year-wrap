@@ -14,22 +14,23 @@ First, in a short message:
 
 Rules:
 - No numbers or statistics at all, also not in words such as "hundreds". You have no log to count. Only the year may appear.
-- Casual, hyped, light roasting of my own habits only. No scores, no comparison with other people. Leave out health, money, relationships, religion, politics and other people.
+- Casual, dry, light roasting of my own habits only. No scores, no comparison with other people. Leave out health, money, relationships, religion, politics and other people.
 - Work wrap: themes only, such as "payroll". Never repo, internal product, customer or coworker names, ticket numbers, incidents, security findings or credentials. Delete the block between SHARE-START and SHARE-END, and check every line against this list before you answer.
 - Never repeat passwords, keys, emails, phone numbers, ID, bank or card numbers.
 
-Design. It has to feel like a present: loud, colourful, funny, drawn for me. The work wrap too.
-1. Sketch six concepts in one line each, with very different energy (slapstick, dreamy, parade, boss fight…). Drop your first idea and everything that would fit another person just as well. Take the least expected one that still fits me. No offices, paperwork, tickets, receipts, dashboards or toy boxes.
-2. Invent one character from something specific in my year: a clear silhouette, one want, one weakness. It acts in most stories, differently each time (falls, hides, pushes, sleeps, flies), from giant close-up to tiny in the distance, and it closes the last story.
-3. Pick 6 to 8 saturated colours. Every story has another background colour, neighbours clearly differ, at most one is dark.
-- Every story is a full scene in one `<svg class="scene" viewBox="0 0 360 640">`: foreground, middle, back, and something happening. At least 25 shapes. Test: cover the text; is there still a joke in the picture? Under 40 words per story.
-- Draw the character once as `<symbol>` in `<svg class="shared">` before the first story, then reuse it with `<use>` and give it new arms, legs and a new face each time.
-- Change the layout every time: close-up, wide shot, from above, tilted, text in a speech bubble, on a sign, at the bottom. "Headline on top, thing in the middle, caption below" at most twice.
-- Everything is alive. Ready-made classes, for a `<g>` without its own `transform`: enter with `k-pop k-drop k-rise k-left k-right k-peek`, keep moving with `k-bob k-float k-sway k-breathe k-jelly k-wiggle k-stomp k-swim k-spin k-blink`.
-- At least two surprises: `data-poke="what happens"` on an element makes it tappable; the story then has `data-poked="1"` until the next tap, and your CSS reacts to `.story[data-poked] .lid`. `data-burst="#symbolId"` throws copies of a shared symbol.
-- Avoid: purple to blue gradients behind everything, glass cards, glowing blobs, black with one neon accent, rows of cards, emoji or stock icons instead of drawings, one lonely object on a flat colour.
+Design: simple but elegant, not too much, and never a bare template. The work wrap too.
+1. Sketch six subjects in one line each that could carry my whole year and be looked at from several sides (a lake, a kite and its line, a glasshouse, a bicycle wheel…). Drop your first idea and everything that would fit another person just as well. No offices, paperwork, dashboards or toy boxes. No mascot, no faces: something quiet from the subject returns on every page.
+2. Choose one way of drawing and keep it: hairlines, flat overlapping shapes, engraving, cut paper. Choose three to five related, real colours plus **one** accent that marks the one thing that matters on a page. No greys, no cream with a serif and terracotta, no black with neon. The background may move through the tones story by story.
+- One idea per story, at most 30 words. One thing drawn extremely well in one `<svg class="scene" viewBox="0 0 360 640">`: real proportions, considered curves, fine detail. At least half of the page stays empty on purpose. If it feels bare, draw larger or finer, do not add objects.
+- Compose every page anew: cropped by an edge, tiny in space, wide horizon, hanging from the top, from above, vertical, diagonal, extreme close-up. No two neighbours alike.
+- At most two typefaces (name ones that exist on the device, such as Georgia, Didot, Futura, Avenir), three sizes in the whole wrap. Dry wit, short concrete lines, at most one exclamation mark.
+- Slow movement, one or two per page. Ready-made classes, for a `<g>` without its own `transform`: enter with `k-fade k-settle k-unveil k-raise`, or `k-trace` on a `<path pathLength="1">`; stay alive with `k-drift k-tide k-lean k-glow k-orbit`.
+- Exactly one quiet surprise in the whole wrap: `data-poke="what happens"` on an element makes it tappable; the story then has `data-poked="1"` until the next tap, and your CSS reacts to `.story[data-poked] .lid` with a slow transition.
+- Avoid: sticker outlines, sunbursts, patterned backgrounds, crowds of small objects, tilted cards, frames, glass cards, glowing blobs, emoji or stock icons instead of drawings.
 
-Output one HTML file. Copy the shell below exactly and replace only three things: `STORY CSS HERE`, `STORIES HERE`, and the button texts in `YW_LABELS` if my language is not English. Write 6 to 9 stories like this:
+If I ask for the **playful** mood instead: a loud, colourful cartoon world with one invented character that acts differently in most stories and closes the last one, 6 to 8 saturated colours, full scenes, two or more surprises, and the lively classes `k-pop k-drop k-rise k-peek k-bob k-sway k-jelly k-stomp k-wiggle`.
+
+Output one HTML file. Copy the shell below exactly and replace only three things: `STORY CSS HERE`, `STORIES HERE`, and the button texts in `YW_LABELS` if my language is not English. Write 7 to 9 stories like this:
 
 `<section class="story" data-title="Short name"> … <p class="yw-memory">From the AI's memory, not from logs</p></section>`
 
@@ -48,6 +49,7 @@ Every story keeps that last line, translated. Each story is a fixed 360x640 px c
 
 .story, .gallery { position: relative; box-sizing: border-box; width: 360px; height: 640px; overflow: hidden; margin: 0;
   background: #fff; color: #111; font: 16px/1.35 system-ui, sans-serif; text-align: left; }
+.gallery { background: var(--yw-room, #fff); }
 .story svg, .gallery svg { display: block; }
 .story svg.scene, .gallery svg.scene { position: absolute; left: 0; top: 0; width: 360px; height: 640px; }
 .story *, .story *::before, .story *::after, .gallery * { box-sizing: border-box; }
@@ -109,6 +111,27 @@ Every story keeps that last line, translated. Each story is a fixed 360x640 px c
 @keyframes k-pulse { to { transform: scale(calc(1 + var(--a, 1) * .1)); } }
 @keyframes k-drip { 0% { transform: none; opacity: 1; } 85% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(30px); opacity: 0; } }
 @keyframes k-tada { 0%, 70%, 100% { transform: none; } 76% { transform: scale(.9) rotate(-5deg); } 82%, 90% { transform: scale(1.14) rotate(5deg); } 86%, 94% { transform: scale(1.14) rotate(-5deg); } }
+/* Quiet set: slow, small, no bounce. Entrances play once, the rest loops */
+.k-fade, .k-settle, .k-unveil, .k-raise, .k-drift, .k-tide, .k-lean, .k-orbit, .k-glow { transform-box: fill-box; transform-origin: 50% 50%; }
+.k-raise { transform-origin: 50% 100%; }
+.k-lean { transform-origin: var(--ox, 50%) var(--oy, 100%); }
+.k-fade { animation: k-fade var(--t, 1.6s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 30ms)) ease-out backwards; }
+.k-settle { animation: k-settle var(--t, 1.8s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 30ms)) cubic-bezier(.2, .7, .2, 1) backwards; }
+.k-unveil { animation: k-unveil var(--t, 2.2s) var(--d, .2s) cubic-bezier(.4, 0, .1, 1) backwards; }
+.k-raise { animation: k-grow var(--t, 2.2s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, .7, .2, 1) backwards; }
+.k-trace path, path.k-trace { stroke-dasharray: 1; stroke-dashoffset: 0; animation: k-draw var(--t, 3.2s) calc(var(--d, .2s) + var(--i, 0) * var(--gap, 70ms)) cubic-bezier(.4, 0, .2, 1) backwards; }
+.k-drift { animation: k-drift var(--t, 14s) calc(var(--i, 0) * -1.7s) ease-in-out infinite alternate; }
+.k-tide { animation: k-tide var(--t, 11s) calc(var(--i, 0) * -.8s) ease-in-out infinite alternate; }
+.k-lean { animation: k-lean var(--t, 8s) calc(var(--i, 0) * -.6s) ease-in-out infinite alternate; }
+.k-orbit { animation: k-spin var(--t, 160s) linear infinite; }
+.k-glow { animation: k-glow var(--t, 6s) calc(var(--i, 0) * -.9s) ease-in-out infinite alternate; }
+@keyframes k-fade { from { opacity: 0; } }
+@keyframes k-settle { from { opacity: 0; transform: translateY(calc(var(--a, 1) * 14px)); } }
+@keyframes k-unveil { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes k-drift { from { transform: translate(calc(var(--a, 1) * -5px), calc(var(--a, 1) * 3px)); } to { transform: translate(calc(var(--a, 1) * 5px), calc(var(--a, 1) * -3px)); } }
+@keyframes k-tide { from { transform: translateX(calc(var(--a, 1) * -7px)); } to { transform: translateX(calc(var(--a, 1) * 7px)); } }
+@keyframes k-lean { from { transform: rotate(calc(var(--a, 1) * -1.2deg)); } to { transform: rotate(calc(var(--a, 1) * 1.2deg)); } }
+@keyframes k-glow { from { opacity: calc(1 - var(--a, 1) * .35); } }
 /* Lettering */
 .k-letters { display: inline; }
 .k-word { display: inline-block; white-space: nowrap; }
@@ -164,6 +187,15 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   .story, .story *, .story *::before, .story *::after, .gallery, .gallery *, .yw-grid .yw-cell {
     animation: none !important; transition: none !important; }
 }
+/* Elegant mood: the engine keeps quiet too. Straight, aligned thumbnails that fade in, a light heading. */
+.yw-grid .yw-cell { border-radius: var(--yw-thumb, 4px); animation: yw-calm 1.1s calc(var(--i) * 90ms) ease-out backwards;
+  transform: translate(var(--yw-x), var(--yw-y)); box-shadow: 0 0 0 var(--yw-edge, 0px) var(--yw-edge-ink, transparent), 0 6px 18px rgba(0, 0, 0, .14); }
+.yw-grid .yw-cell:hover { scale: 1.02; }
+@keyframes yw-calm { from { opacity: 0; } }
+.yw-head { font-weight: var(--yw-room-weight, 400); }
+.yw-bars { gap: 5px; }
+.yw-bars i { height: 2px; background: color-mix(in srgb, currentColor 26%, transparent); }
+.k-hint { animation: k-glow 3.4s 1.6s ease-in-out infinite alternate; }
 
 .yw-share { position: absolute; z-index: 4; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px;
   padding: 0 16px; border: 0; border-radius: var(--yw-radius, 22px); font: 600 14px/1 system-ui, sans-serif; cursor: pointer;
@@ -174,6 +206,9 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
 .yw-toast { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 68px; margin: 0; padding: 10px 14px;
   border-radius: 10px; font: 500 13px/1.35 system-ui, sans-serif; color: #fff; background: #111; }
 .yw-toast:empty { display: none; }
+/* Elegant mood: a thin outline in the story's own ink instead of a filled pill. */
+#yw .yw-share { color: var(--yw-share-ink, var(--yw-ink-now, #fff)); background: var(--yw-share-bg, transparent);
+  box-shadow: inset 0 0 0 1px currentColor; border-radius: var(--yw-radius, 22px); font-weight: 500; }
 
 </style>
 </head>
@@ -289,7 +324,7 @@ html, body { margin: 0; background: var(--yw-room, #17181a); }
   function layout() {
     var desk = innerWidth > 560 && innerHeight > 480, room = desk ? 48 : 0;
     var s = Math.min((innerWidth - room) / 360, (innerHeight - room) / 640, desk ? 1.4 : 9);
-    var w = 360 * s, h = 640 * s, top = 60, pad = 14, gap = 10, best = 0, cols = 1;
+    var w = 360 * s, h = 640 * s, top = 66, pad = 14, gap = 10, best = 0, cols = 1;
     for (var c = 1; c <= last; c++) {
       var rows = Math.ceil(last / c);
       var cw = Math.min((w - pad * 2 - gap * (c - 1)) / c, ((h - top - pad - gap * (rows - 1)) / rows) * 9 / 16);

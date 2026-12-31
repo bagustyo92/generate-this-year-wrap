@@ -77,7 +77,7 @@ SHEET = """
       q.forEach(function (x) {
         var l = x.left - b.left, tp = x.top - b.top + (x.height - size) / 2, e = l + x.width, f = tp + size;
         if (!hide && (l < 6 || e > 354)) { bad.push('text touches or leaves the side: ' + t.slice(0, 30)); }
-        if (!hide && !el.closest('.yw-memory') && (tp < 24 || f > 580)) { bad.push('text under the progress bar or the bottom 64 px: ' + t.slice(0, 30)); }
+        if ((!hide || el.closest('.k-label')) && !el.closest('.yw-memory') && (tp < 24 || f > 580)) { bad.push('text under the progress bar or the bottom 64 px: ' + t.slice(0, 30)); }
         spots.push({ l: l, t: tp, r: e, b: f, s: t, k: el.closest('.k-letters,text,p,h1,h2,h3,li,div') || el });
         scrollTo(0, x.top - 200);
         var y = el.getBoundingClientRect(), top = d.elementFromPoint(x.left + x.width / 2, g.getClientRects()[0].top + x.height / 2);
@@ -152,13 +152,16 @@ def cmd_look(args):
         jobs.append(("%s-%d-to-%d.png" % (stem, i + 1, min(count, i + per)), {"mode": "still", "from": i, "to": i + per, "at": 700}, (COLUMNS * 368, rows * 648)))
     jobs.append(("%s-grid.png" % stem, {"mode": "grid", "at": 700}, (500, 889)))
     if args.poked:
+        parts = re.split(r"<section\b[^>]*class=\"[^\"]*\bstory\b", page)[1:]
         for i in range(0, count, per):
+            if not any(" data-poke=" in part.split("</section>")[0] for part in parts[i:i + per]):
+                continue
             rows = (min(per, count - i) + COLUMNS - 1) // COLUMNS
             jobs.append(("%s-poked-%d.png" % (stem, i + 1), {"mode": "poked", "from": i, "to": i + per, "at": 700}, (COLUMNS * 368, rows * 648)))
     if args.motion:
         for i in range(0, count, per):
             rows = (min(per, count - i) + COLUMNS - 1) // COLUMNS
-            jobs.append(("%s-motion-%d.png" % (stem, i + 1), {"mode": "start", "from": i, "to": i + per, "at": 260}, (COLUMNS * 368, rows * 648)))
+            jobs.append(("%s-motion-%d.png" % (stem, i + 1), {"mode": "start", "from": i, "to": i + per, "at": 1100 if "yw-calm" in page else 260}, (COLUMNS * 368, rows * 648)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         audit = pool.submit(_run, exe, page, {"mode": "audit", "from": 0, "to": count, "at": 700}, (COLUMNS * 368, 900))
         shots = [(name, pool.submit(_run, exe, page, spec, size, os.path.join(folder, name))) for name, spec, size in jobs]
@@ -183,7 +186,11 @@ def cmd_look(args):
     for one, two, three in zip(rows, rows[1:], rows[2:]):
         if one["spot"] == two["spot"] == three["spot"]:
             print("SAME     stories %d, %d and %d all put the big text at the %s: rearrange one" % (one["n"], two["n"], three["n"], names[max(0, min(8, one["spot"]))]))
-    print("Now open every IMAGE and judge it with the self-review list in SKILL.md.")
+    for spot in {r["spot"] for r in rows}:
+        same = [str(r["n"]) for r in rows if r["spot"] == spot]
+        if len(same) > len(rows) / 2.0:
+            print("SAME     stories %s have their big text at the %s: more than half share one layout" % (", ".join(same), names[max(0, min(8, spot))]))
+    print("Now open every IMAGE and judge it with the self-review list of your mood.")
     return 0
 
 
@@ -196,8 +203,11 @@ def cmd_kit(args):
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     with open(os.path.join(root, "assets", "kit", "sampler.html"), encoding="utf-8") as fh:
         raw = fh.read()
-    cards = "".join('<p style="font-family:\'%s\';font-size:%dpx">%s <small>%s</small></p>' % (f, 25, f, note) for f, (_n, _w, note) in kit.FONTS.items())
+    cards = "".join('<p data-literal style="font-family:\'%s\';font-size:%dpx">%s <small>%s, %s</small></p>' % (f, 18, f, note, weight.replace(" ", " to ")) for f, (_n, weight, note) in kit.FONTS.items()
+                    if args.mood is None or (f in kit.ELEGANT) == (args.mood == "elegant"))
     raw = raw.replace("<!-- FONTS -->", cards)
+    if args.mood == "elegant":
+        raw = re.sub(r"<section class=\"story[^>]*data-title=\"(?!Fonts|Shapes|Quiet)[^>]*>.*?</section>\n?", "", raw, flags=re.S)
     problems, styles, stories, extras, shared = wrap.lint(raw, args.year)
     body, wrong = kit.expand("\x00".join(["\n".join(styles), "".join(shared)] + stories + extras), fake, "en", wrap.show)
     body, missing = wrap.fill(body, fake, "en")

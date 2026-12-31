@@ -1,5 +1,6 @@
 .story, .gallery { position: relative; box-sizing: border-box; width: 360px; height: 640px; overflow: hidden; margin: 0;
   background: #fff; color: #111; font: 16px/1.35 system-ui, sans-serif; text-align: left; }
+.gallery { background: var(--yw-room, #fff); }
 .story svg, .gallery svg { display: block; }
 .story svg.scene, .gallery svg.scene { position: absolute; left: 0; top: 0; width: 360px; height: 640px; }
 .story *, .story *::before, .story *::after, .gallery * { box-sizing: border-box; }

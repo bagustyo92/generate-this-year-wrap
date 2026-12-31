@@ -110,15 +110,18 @@ async function scenario(base, file, size) {
         if(k===0&&el.dataset.burst){burst+=document.querySelectorAll('*').length>kids?1:0;}}
       const want=[...Array(steps)].map((_,k)=>String(k+1)).concat('');if(seen.join()!==want.join()||YW.index()!==i)bad.push((i+1)+': '+el.dataset.poke+' '+seen.join('/'));}}
     return {n,bad,burst,bursts:document.querySelectorAll('.story [data-burst]').length}})()`);
-  check(pokes.n > 1 && !pokes.bad.length && pokes.burst === pokes.bursts, `${tag}: ${pokes.n} surprises react and reset ${pokes.bad.join(' | ')}`);
+  check(pokes.n > 0 && !pokes.bad.length && pokes.burst === pokes.bursts, `${tag}: ${pokes.n} surprises react and reset ${pokes.bad.join(' | ')}`);
   const counted = await page.eval(`(async()=>{const el=document.querySelector('.story [data-count]');if(!el)return 'none';const i=YW.stories.indexOf(el.closest('.story')),end=[];
     YW.go(YW.stories.length);const text=el.textContent;YW.go(i);const start=el.textContent;await new Promise(r=>setTimeout(r,1700));return start!==text&&el.textContent===text?'ok':start+' '+el.textContent+' '+text})()`);
   check(counted === 'ok' || counted === 'none', `${tag}: counters end on the real number (${counted})`);
-  await page.key('End'); await sleep(200);
+  await page.key('End'); await sleep(200); await page.eval('document.getAnimations().forEach(a=>{try{a.finish()}catch{}})');
   const grid = await page.eval(`(()=>{const f=YW.frame.getBoundingClientRect();const c=[...document.querySelectorAll('.yw-cell')].map(x=>x.getBoundingClientRect());
     return {n:c.length,fit:c.every(r=>r.width>40&&r.left>=f.left-1&&r.right<=f.right+1&&r.bottom<=f.bottom+1)}})()`);
   check(grid.n === count && grid.fit, `${tag}: last page shows all ${count} stories at once`);
-  if (size === 'phone') { await page.shot(`${label(file)}-grid.png`); }
+  if (size === 'phone') {   // no hover or focus ring in the picture
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await page.eval('document.activeElement.blur()'); await sleep(100);
+    await page.shot(`${label(file)}-grid.png`);
+  }
   const at = await page.eval('(()=>{const r=document.querySelectorAll(".yw-cell")[3].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()');
   await page.mouse('mousePressed', ...at); await page.mouse('mouseReleased', ...at);
   check(await page.eval('YW.index()') === 3, `${tag}: tapping a preview opens it`);

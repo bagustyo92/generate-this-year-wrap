@@ -52,6 +52,27 @@
 @keyframes k-pulse { to { transform: scale(calc(1 + var(--a, 1) * .1)); } }
 @keyframes k-drip { 0% { transform: none; opacity: 1; } 85% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(30px); opacity: 0; } }
 @keyframes k-tada { 0%, 70%, 100% { transform: none; } 76% { transform: scale(.9) rotate(-5deg); } 82%, 90% { transform: scale(1.14) rotate(5deg); } 86%, 94% { transform: scale(1.14) rotate(-5deg); } }
+/* Quiet set: slow, small, no bounce. Entrances play once, the rest loops */
+.k-fade, .k-settle, .k-unveil, .k-raise, .k-drift, .k-tide, .k-lean, .k-orbit, .k-glow { transform-box: fill-box; transform-origin: 50% 50%; }
+.k-raise { transform-origin: 50% 100%; }
+.k-lean { transform-origin: var(--ox, 50%) var(--oy, 100%); }
+.k-fade { animation: k-fade var(--t, 1.6s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 30ms)) ease-out backwards; }
+.k-settle { animation: k-settle var(--t, 1.8s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 30ms)) cubic-bezier(.2, .7, .2, 1) backwards; }
+.k-unveil { animation: k-unveil var(--t, 2.2s) var(--d, .2s) cubic-bezier(.4, 0, .1, 1) backwards; }
+.k-raise { animation: k-grow var(--t, 2.2s) calc(var(--d, 0s) + var(--i, 0) * var(--gap, 60ms)) cubic-bezier(.2, .7, .2, 1) backwards; }
+.k-trace path, path.k-trace { stroke-dasharray: 1; stroke-dashoffset: 0; animation: k-draw var(--t, 3.2s) calc(var(--d, .2s) + var(--i, 0) * var(--gap, 70ms)) cubic-bezier(.4, 0, .2, 1) backwards; }
+.k-drift { animation: k-drift var(--t, 14s) calc(var(--i, 0) * -1.7s) ease-in-out infinite alternate; }
+.k-tide { animation: k-tide var(--t, 11s) calc(var(--i, 0) * -.8s) ease-in-out infinite alternate; }
+.k-lean { animation: k-lean var(--t, 8s) calc(var(--i, 0) * -.6s) ease-in-out infinite alternate; }
+.k-orbit { animation: k-spin var(--t, 160s) linear infinite; }
+.k-glow { animation: k-glow var(--t, 6s) calc(var(--i, 0) * -.9s) ease-in-out infinite alternate; }
+@keyframes k-fade { from { opacity: 0; } }
+@keyframes k-settle { from { opacity: 0; transform: translateY(calc(var(--a, 1) * 14px)); } }
+@keyframes k-unveil { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes k-drift { from { transform: translate(calc(var(--a, 1) * -5px), calc(var(--a, 1) * 3px)); } to { transform: translate(calc(var(--a, 1) * 5px), calc(var(--a, 1) * -3px)); } }
+@keyframes k-tide { from { transform: translateX(calc(var(--a, 1) * -7px)); } to { transform: translateX(calc(var(--a, 1) * 7px)); } }
+@keyframes k-lean { from { transform: rotate(calc(var(--a, 1) * -1.2deg)); } to { transform: rotate(calc(var(--a, 1) * 1.2deg)); } }
+@keyframes k-glow { from { opacity: calc(1 - var(--a, 1) * .35); } }
 /* Lettering */
 .k-letters { display: inline; }
 .k-word { display: inline-block; white-space: nowrap; }

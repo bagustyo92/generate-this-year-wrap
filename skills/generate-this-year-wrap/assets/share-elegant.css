@@ -1,0 +1,3 @@
+/* Elegant mood: a thin outline in the story's own ink instead of a filled pill. */
+#yw .yw-share { color: var(--yw-share-ink, var(--yw-ink-now, #fff)); background: var(--yw-share-bg, transparent);
+  box-shadow: inset 0 0 0 1px currentColor; border-radius: var(--yw-radius, 22px); font-weight: 500; }

@@ -306,6 +306,8 @@ class Projects(Temp):
         self.assertEqual(got, {"acme-corp": ("work", True), "hobby": ("personal", True), "code": ("personal", False)})
         repo_dir = r.projects[main].repo_dir
         self.assertEqual(sorted(projects.commits(repo_dir, 2026, []).values()), [dt.date(2026, 5, 4), dt.date(2026, 5, 5)])
+        early = dt.datetime(2026, 5, 4, 12, tzinfo=dt.timezone.utc)
+        self.assertEqual(len(projects.commits(repo_dir, 2026, [], early)), 1)   # --until
         self.assertEqual(projects.coworkers(repo_dir, 2026, []), {"Budi Contoh"})
 
     def test_remote_parsing(self):
@@ -365,7 +367,8 @@ class Build(Temp):
         write(self.p(kind, "stats.json"), {"kind": kind, "human": {"prompts": 1234}, "top": {"month": {"month": 5}}})
         write(self.p("never-mention.json"), {"names": ["acme-corp", "gajian-core", "api"], "people": ["Budi Contoh"], "extra": []})
         return self.run_cli("build", "--kind", kind, "--stories", self.p("stories.html"), "--out", self.dir,
-                            "--year", "2026", "--lang", "id", *(() if "--lively" in extra else ("--plain",)), *[x for x in extra if x != "--lively"])
+                            "--year", "2026", "--lang", "id", *({"--lively": ("--mood", "playful"), "--calm": ("--mood", "elegant")}.get(next(iter(extra), ""), ("--plain",))),
+                            *[x for x in extra if x not in ("--lively", "--calm")])
 
     def page(self, kind):
         with open(self.p("wrap-%s.html" % kind), encoding="utf-8") as fh:
@@ -467,7 +470,7 @@ class Lively(Build):
     def test_every_generator_draws_the_same_thing_twice(self):
         with open(os.path.join(SKILL, "assets", "kit", "sampler.html"), encoding="utf-8") as fh:
             raw = fh.read()
-        fake = {"human": {"active_days": 40}, "months": [{"prompts": n} for n in range(12)], "hours": [{"prompts": n} for n in range(24)]}
+        fake = {"human": {"active_days": 40, "prompts": 1284}, "months": [{"prompts": n} for n in range(12)], "hours": [{"prompts": n} for n in range(24)]}
         one, wrong = kit.expand(raw, fake, "en", wrap.show)
         self.assertEqual((wrong, one), ([], kit.expand(raw, fake, "en", wrap.show)[0]))
         self.assertEqual(set(kit.GENERATORS) - set(re.findall(r"\{\{kit:([a-z]+)", raw)), set())
@@ -484,6 +487,62 @@ class Lively(Build):
                 text = fh.read()
             self.assertIn("SIL OPEN FONT LICENSE", text.upper())
             self.assertNotRegex(text.split("-----")[0], r"(?i)with reserved font name")
+
+
+QUIET = ('<section class="story" data-title="t"><svg class="scene" viewBox="0 0 360 640"><g class="k-tide">'
+         '{{kit:strata data=months.prompts n=12 stroke=#1c5d63}}</g></svg><p>{{human.prompts}} kali</p></section>')
+CALM = ('<style>:root{--yw-room:#8fc7bd}.story{font-family:"Jost";background:#bfe3dc}</style>' + QUIET.replace("<p>", '<p data-poke="air tenang">', 1) + QUIET * 6 +
+        '<section class="gallery" data-title="Rak"><p>x</p></section>')
+
+
+class Calm(Build):
+    def make(self, stories, *extra):
+        write(self.p("stories.html"), stories)
+        write(self.p("personal", "stats.json"), {"kind": "personal", "human": {"prompts": 240}, "months": [{"prompts": 3 * n} for n in range(12)]})
+        return self.run_cli("build", "--kind", "personal", "--stories", self.p("stories.html"), "--out", self.dir, "--year", "2026", *extra)
+
+    def test_elegant_is_the_default_and_keeps_the_engine_quiet(self):
+        code, text = self.make(CALM)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Mood: elegant", text)
+        self.assertIn("yw-calm", self.page("personal"))
+        self.assertEqual(self.run_cli("build", "--kind", "personal", "--stories", self.p("stories.html"), "--out", self.dir,
+                                      "--year", "2026", "--mood", "playful")[0], 1)
+
+    def test_loud_cluttered_and_empty_are_refused(self):
+        for old, new, reason in (
+                (QUIET, "", "elegant mood has 7"), ("<p>", "<p>{{kit:face mood=joy}}", "kit:face"), ("k-tide", "k-jelly", "too lively"),
+                ("</style>", ".a{animation:x 1s infinite}</style>", "restless"), ("n=12", "n=1", "hardly a drawing"), (" kali", " kata" * 31, "words"),
+                (' kali</p>', " kali!!</p>", "exclamation"), (' data-poke="air tenang"', "", "exactly one data-poke"), ('"Jost"', '"Bungee"', "Bungee belongs"),
+                ('"Jost"', '"Jost","Syne","Gloock"', "font families"), (":root{", ":root{--yw-tilt:3deg;", "stay straight"),
+                ("</style>", ".a{color:#f00;fill:#0f0;stroke:#00f;background:#ff0;border-color:#f0f}</style>", "colour families"),
+                ("k-tide", "", "nothing moves"), ('class="gallery"', 'class="story"', "gallery")):
+            with self.subTest(reason):
+                self.assertIn(reason, self.make(CALM.replace(old, new))[1])
+
+    def test_detail_inside_symbols_counts_as_drawing(self):
+        wing = '<svg class="shared"><symbol id="w"><path d="M0 0%s"/></symbol></svg>' % ("L1 2" * 40)
+        few = CALM.replace("{{kit:strata data=months.prompts n=12 stroke=#1c5d63}}", '{{kit:ring data=months.prompts use="#w"}}').replace("</style>", "</style>" + wing)
+        code, text = self.make(few)
+        self.assertEqual(code, 0, text)
+
+    def test_clock_times_follow_the_language(self):
+        self.assertEqual([wrap.show(v, "hour", k) for v, k in ((9, "id"), ("03:23", "id"), ("03:23", "en"))], ["09.00", "03.23", "03:23"])
+
+    def test_colour_families(self):
+        for source, count in (("#777 #888 #0a0a0a", 0), ("#1c5d63 #8fc7bd #bfe3dc", 1), ("#1c5d63 #8fc7bd #f2553d", 2), ("#f00 #f05 #f50", 1)):
+            self.assertEqual(wrap.hues(source), count, source)
+
+    def test_ordered_fields_draw_every_copy(self):
+        for shape in ("spiral", "grid", "ring", "arc"):
+            out, wrong = kit.expand('{{kit:field n=n use="#a" last="#b" shape=%s}}' % shape, {"n": 97}, "en", wrap.show)
+            self.assertEqual((wrong, out.count('href="#a"'), out.count('href="#b"')), ([], 96, 1), shape)
+
+    def test_spark_deals_by_mood(self):
+        for mood, word, other in (("elegant", "Subject", "Hero"), ("playful", "Hero", "Subject")):
+            text = self.run_cli("spark", "--kind", "personal", "--mood", mood, "--out", self.dir, "--seed", "1")[1]
+            self.assertIn(word, text)
+            self.assertNotIn(other + " ", text)
 
 
 class Bundle(unittest.TestCase):

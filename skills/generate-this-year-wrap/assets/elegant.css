@@ -1,0 +1,9 @@
+/* Elegant mood: the engine keeps quiet too. Straight, aligned thumbnails that fade in, a light heading. */
+.yw-grid .yw-cell { border-radius: var(--yw-thumb, 4px); animation: yw-calm 1.1s calc(var(--i) * 90ms) ease-out backwards;
+  transform: translate(var(--yw-x), var(--yw-y)); box-shadow: 0 0 0 var(--yw-edge, 0px) var(--yw-edge-ink, transparent), 0 6px 18px rgba(0, 0, 0, .14); }
+.yw-grid .yw-cell:hover { scale: 1.02; }
+@keyframes yw-calm { from { opacity: 0; } }
+.yw-head { font-weight: var(--yw-room-weight, 400); }
+.yw-bars { gap: 5px; }
+.yw-bars i { height: 2px; background: color-mix(in srgb, currentColor 26%, transparent); }
+.k-hint { animation: k-glow 3.4s 1.6s ease-in-out infinite alternate; }

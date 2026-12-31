@@ -31,9 +31,24 @@ FONTS = {   # family: (file, CSS weight, character)
     "Rubik Bubbles": ("rubikbubbles", "400", "foam bubbles, huge sizes only"),
     "Kablammo": ("kablammo", "400", "comic explosion, huge sizes only"),
     "Pixelify Sans": ("pixelifysans", "700", "pixel game"),
+    "Gloock": ("gloock", "400", "high contrast serif, dramatic numbers"),
+    "Young Serif": ("youngserif", "400", "sturdy old-style serif, warm"),
+    "Bodoni Moda": ("bodonimoda", "400 700", "fine hairlines, 40 px and up"),
+    "Brygada 1918": ("brygada1918", "400 700", "bookish serif with sharp corners"),
+    "Syne": ("syne", "400 800", "art-school sans, very wide when bold"),
+    "Bricolage Grotesque": ("bricolagegrotesque", "300 700", "lively, ink traps"),
+    "Familjen Grotesk": ("familjengrotesk", "400 700", "quirky, precise sans"),
+    "Jost": ("jost", "300 600", "geometric sans, beautiful light numbers"),
+    "Figtree": ("figtree", "400 700", "text face: neutral and friendly"),
     "Fredoka": ("fredoka", "400 700", "text face: round and warm"),
     "Nunito": ("nunito", "400 900", "text face: clear and soft"),
 }
+
+
+# What the elegant mood may use. The rest of the kit is loud on purpose.
+ELEGANT = ("Gloock", "Young Serif", "Bodoni Moda", "Brygada 1918", "Syne", "Bricolage Grotesque", "Familjen Grotesk", "Jost", "Figtree")
+LOUD_TAGS = ("face", "limb", "rays", "pattern", "scatter", "pile", "letters")
+LOUD_MOTION = ("pop", "drop", "rise", "grow", "left", "right", "peek", "zoom", "stomp", "wave", "jelly", "wiggle", "spin", "swim", "pulse", "drip", "tada", "bob")
 
 
 class KitError(ValueError):
@@ -655,6 +670,77 @@ def pile(a):
     return out
 
 
+def field(a):
+    """n copies in strict order, never at random: a spiral like a sunflower head, a grid, a ring or an arc of rows."""
+    refs, css, k = _refs(a), a.attr("class"), _count(a)
+    shape = a.pick("shape", ("spiral", "grid", "ring", "arc"), "spiral")
+    x, y, w, lo, hi = a.num("x", 180), a.num("y", 320), a.num("w", 280), a.num("min", 1), a.num("max", 1)
+    last, cols = a.attr("last"), int(a.num("cols", 0)) or max(1, int(math.ceil(math.sqrt(k))))
+    inner, sweep, aim, out, spots = a.num("inner", 0), a.num("sweep", 180), a.text("aim") == "1", "", []
+    if shape == "spiral":
+        for i in range(k):
+            r, t = inner + (w / 2.0 - inner) * math.sqrt((i + .5) / k), math.radians(i * 137.508)
+            spots.append((math.cos(t) * r, math.sin(t) * r, math.degrees(t) + 90))
+    elif shape == "grid":
+        step, rows = w / float(cols), int(math.ceil(k / float(cols)))
+        spots = [((i % cols + .5) * step - w / 2.0, (i // cols + .5) * a.num("row", step), 0) for i in range(k)]
+        spots = [(px, py - rows * a.num("row", step) / 2.0, t) for px, py, t in spots]
+    else:   # concentric rows, filled from the inside, each row as wide as its circumference allows
+        turn, rows = 360.0 if shape == "ring" else sweep, int(a.num("rows", 4))
+        radii = [inner + (w / 2.0 - inner) * (j + 1) / rows for j in range(rows)]
+        left, room = k, float(sum(radii))
+        for j, r in enumerate(radii):
+            here = left if j == rows - 1 else int(round(k * r / room))
+            left -= here
+            for i in range(here):
+                t = -90 - turn / 2.0 + turn * ((i + .5) / here)
+                spots.append((math.cos(math.radians(t)) * r, math.sin(math.radians(t)) * r, t + 90))
+    for i, (px, py, t) in enumerate(spots):
+        size = lo + (hi - lo) * i / float(max(1, k - 1))
+        out += _copy(last if last and i == k - 1 else refs[i % len(refs)], px, py, i, size, None, t if aim else 0, css, i == k - 1)
+    a.used.update(("row", "sweep", "inner", "rows", "cols", "aim"))
+    a.raw.update(x=_f(x), y=_f(y))
+    return _place(argless(a), out)
+
+
+def _lines(a, paths, close=""):
+    css, body, fill = a.attr("class"), "", a.attr("fill", "none")
+    for i, d in enumerate(paths):
+        if close and fill != "none":   # an open line cannot carry its own fill: that would cut straight across
+            body += '<path d="%s%s" fill="%s"/>' % (d, close, fill)
+        body += '<path d="%s" fill="%s" stroke="%s" stroke-width="%s" stroke-linejoin="round" stroke-linecap="round" pathLength="1" style="--i:%d"%s/>' % (
+            d, "none" if close else fill, a.attr("stroke", "#fff"), _f(a.num("width", 1.2)), i, ' class="%s"' % css if css else "")
+    return body
+
+
+def contour(a):
+    """Nested closed lines, like tree rings or a map: round inside, shaped by the values at the rim (first value at the top)."""
+    values, n, r, h = a.series(), int(a.num("n", 9)), a.num("r", 60), a.num("h", 70)
+    top, inner = float(max(values) or 1), a.num("inner", 8)
+    if not 1 <= n <= 40:
+        raise KitError("kit:contour n= is 1 to 40 lines")
+    paths = []
+    for j in range(1, n + 1):
+        t = j / float(n)
+        paths.append(smooth(around(len(values), lambda i: inner + (r - inner) * t + h * values[i] / top * t * t)))
+    body = _lines(a, paths)
+    return _place(argless(a), body)
+
+
+def strata(a):
+    """Parallel lines under the shape of the values, calming down with depth: sea, hills, cloth, sediment."""
+    values, points = _curve(a)
+    n, step, base = int(a.num("n", 14)), a.num("step", 12), a.num("y", 480)
+    if not 1 <= n <= 60:
+        raise KitError("kit:strata n= is 1 to 60 lines")
+    paths = []
+    for j in range(n):
+        ease = (1 - j / float(n)) ** a.num("calm", 1.4)
+        paths.append(smooth([(px, base - (base - py) * ease + j * step) for px, py in points], False))
+    a.used.update(("calm", "fill"))
+    return "<g>%s</g>" % _lines(a, paths, "V%sH%sZ" % (_f(base + n * step), _f(points[0][0])))
+
+
 def _curve(a):
     values = a.series()
     x, y, w, h, top = a.num("x", 0), a.num("y", 480), a.num("w", 360), a.num("h", 200), max(values) or 1
@@ -733,7 +819,7 @@ def curve(a):
 
 
 GENERATORS = {"face": face, "limb": limb, "shape": shape, "rays": rays, "ground": ground, "pattern": pattern, "material": material,
-              "each": each, "ring": ring, "scatter": scatter, "pile": pile, "ride": ride, "at": at, "letters": letters, "curve": curve}
+              "each": each, "ring": ring, "field": field, "contour": contour, "strata": strata, "scatter": scatter, "pile": pile, "ride": ride, "at": at, "letters": letters, "curve": curve}
 SPEAKS = {"letters", "curve"}
 
 

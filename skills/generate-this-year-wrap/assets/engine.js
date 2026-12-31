@@ -104,7 +104,7 @@
   function layout() {
     var desk = innerWidth > 560 && innerHeight > 480, room = desk ? 48 : 0;
     var s = Math.min((innerWidth - room) / 360, (innerHeight - room) / 640, desk ? 1.4 : 9);
-    var w = 360 * s, h = 640 * s, top = 60, pad = 14, gap = 10, best = 0, cols = 1;
+    var w = 360 * s, h = 640 * s, top = 66, pad = 14, gap = 10, best = 0, cols = 1;
     for (var c = 1; c <= last; c++) {
       var rows = Math.ceil(last / c);
       var cw = Math.min((w - pad * 2 - gap * (c - 1)) / c, ((h - top - pad - gap * (rows - 1)) / rows) * 9 / 16);

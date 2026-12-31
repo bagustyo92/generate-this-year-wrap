@@ -1,4 +1,5 @@
 """Build one self-contained wrap from story markup, and check a finished file."""
+import colorsys
 import datetime as dt
 import html
 import json
@@ -106,6 +107,8 @@ def show(value, fmt, lang):
         return months[int(value) - 1]
     if fmt == "weekday":
         return days[int(value)]
+    if fmt == "hour" and isinstance(value, str):   # a clock time such as top.latest_prompt.time
+        return value.replace(":", "." if lang == "id" else ":")
     if fmt == "hour":
         return "%02d%s00" % (int(value), "." if lang == "id" else ":")
     if fmt == "date":
@@ -225,7 +228,7 @@ def wiring(stories, extras, shared):
 
 
 def flat(stories, extras, css, fonts):
-    """What made earlier wraps dull, as rules. Returns problems; --plain skips them."""
+    """The playful mood: what made earlier wraps dull, as rules. Returns problems; --plain skips them."""
     out, acts = [], []
     moving = set(re.findall(r"\.([\w-]+)[^{}]*\{[^}]*\banimation(?:-name)?\s*:", css))
     for n, story in enumerate(stories, 1):
@@ -254,6 +257,88 @@ def flat(stories, extras, css, fonts):
         out.append("only system fonts. Name one or two kit fonts in your CSS")
     if not extras:
         out.append("no <section class=\"gallery\">: the last page needs its own backdrop")
+    return out
+
+
+def hues(source):
+    """Families of real colour in the source: neighbouring hues count as one, greys as none."""
+    found = []
+    for code in set(re.findall(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?!-)", source)):
+        code = code if len(code) == 6 else "".join(c * 2 for c in code)
+        hue, _light, _sat = colorsys.rgb_to_hls(*[int(code[i:i + 2], 16) / 255.0 for i in (0, 2, 4)])
+        rgb = [int(code[i:i + 2], 16) for i in (0, 2, 4)]
+        if max(rgb) - min(rgb) > 45:
+            found.append(hue * 360)
+    found.sort()
+    if not found:
+        return 0
+    gaps = [i for i in range(len(found)) if (found[i] - found[i - 1]) % 360 > 25 or len(found) == 1]
+    if not gaps:
+        return 1
+    families, start = 0, found[gaps[0]]
+    for hue in found[gaps[0]:] + found[:gaps[0]]:   # a long run of small steps is several families, not one
+        if not families or (hue - start) % 360 > 50:
+            families, start = families + 1, hue
+    return families
+
+
+def calm(raw, stories, extras, css, fonts, memory, shared=()):
+    """The elegant mood: what makes a wrap loud, cluttered or empty, as rules. --plain skips them."""
+    out, body = [], "".join(stories + extras)
+    low = 5 if memory else 7
+    if not low <= len(stories) <= 9:
+        out.append("%d stories. The elegant mood has %d to 9" % (len(stories), low))
+    loud = sorted({m.group(1) for m in kit.TAG.finditer(raw)} & set(kit.LOUD_TAGS))
+    if loud:
+        out.append("kit:%s belongs to the playful mood. Draw it yourself, or use field, contour, strata, each, ring, ride" % ", kit:".join(loud))
+    if re.search(r"kit:material\b[^}]*\btype=(?!paper|grain)", raw):
+        out.append("only the materials paper and grain fit the elegant mood")
+    classes = {c for group in re.findall(r"class=\"([^\"]*)\"", body) for c in group.split()}
+    lively = sorted(c for c in classes if c.startswith("k-") and c[2:] in kit.LOUD_MOTION)
+    if lively:
+        out.append("%s: too lively. Use k-fade k-settle k-unveil k-trace k-raise k-drift k-tide k-lean k-orbit k-glow" % ", ".join(lively))
+    moving = set(re.findall(r"\.([\w-]+)[^{}]*\{[^}]*\banimation(?:-name)?\s*:", css))
+    for rule in re.findall(r"animation\s*:\s*([^;}]*\binfinite\b[^;}]*)", css):
+        time = re.search(r"([\d.]+)(ms|s)\b", rule)
+        if time and float(time.group(1)) / (1000 if time.group(2) == "ms" else 1) < 4:
+            out.append("a loop faster than 4s is restless: %s" % rule.strip()[:50])
+    marks, symbols = 0, dict(re.findall(r"<symbol\b[^>]*\bid=\"([^\"]+)\"[^>]*>(.*?)</symbol>", "".join(shared) + body, re.S))
+    for n, story in enumerate(stories, 1):
+        reader = Reader()
+        reader.feed(story)
+        marks += sum(t.count("!") for t in reader.text)
+        ink = story + "".join(symbols.get(ref, "") for ref in set(re.findall(r"href=\"#([\w-]+)", story)))   # detail inside a symbol counts once
+        drawn, points = len(DRAWN.findall(ink)), sum(len(re.findall(r"[a-zA-Z]", d)) for d in re.findall(r"\sd=\"([^\"]+)\"", ink))
+        if drawn < 4 or drawn + points < 30:
+            out.append("story %d: hardly a drawing (%d pieces). Empty space is welcome, but it needs one finely drawn thing to surround" % (n, drawn))
+        if len(reader.words) > 30:
+            out.append("story %d: %d words. Keep it to 30, one thought" % (n, len(reader.words)))
+        used = {c for group in re.findall(r"class=\"([^\"]*)\"", story) for c in group.split()}
+        if not (used & moving or any(c.startswith("k-") and c not in ("k-label", "k-hint", "k-top") for c in used)):
+            out.append("story %d: nothing moves. One slow movement is enough, and the surprise does not count" % n)
+    if marks > 1:
+        out.append("%d exclamation marks. Let the lines be dry" % marks)
+    pokes = len(re.findall(r"\sdata-poke=", "".join(stories)))
+    if pokes != 1:
+        out.append("%d surprises. The elegant mood has exactly one data-poke in the whole wrap" % pokes)
+    if "data-burst" in body:
+        out.append("data-burst throws confetti: playful mood only")
+    wrong = [f for f in fonts if f not in kit.ELEGANT]
+    if wrong:
+        out.append("%s belongs to the playful mood. Choose from: %s" % (", ".join(wrong), ", ".join(kit.ELEGANT)))
+    if len(fonts) > 2:
+        out.append("%d font families. Two at most" % len(fonts))
+    if not fonts and "@font-face" not in css:
+        out.append("only system fonts. Name one or two of: %s" % ", ".join(kit.ELEGANT))
+    if "--yw-tilt" in css:
+        out.append("--yw-tilt: the previews stay straight in the elegant mood")
+    count = hues(css + body)
+    if count > 4:
+        out.append("%d colour families. A few related tones and one accent: four families at most in the whole wrap" % count)
+    if not count:
+        out.append("no real colour, only greys")
+    if not extras:
+        out.append("no <section class=\"gallery\">: the last page needs its own calm backdrop")
     return out
 
 
@@ -319,13 +404,13 @@ def _asset(name):
         return fh.read()
 
 
-def assemble(styles, stories, kind, lang, title, labels, memory, extras=(), shared=(), fonts=""):
+def assemble(styles, stories, kind, lang, title, labels, memory, extras=(), shared=(), fonts="", mood="playful"):
     """Fill the shell. The share module is only ever placed in the personal wrap."""
     parts = {
         "LANG": html.escape(lang, quote=True), "TITLE": html.escape(title), "BASE_CSS": _asset("story-base.css"),
-        "STORY_CSS": "\n".join(styles), "FONTS": fonts, "MOTION": _asset(os.path.join("kit", "motion.css")), "ENGINE_CSS": _asset("engine.css"),
+        "STORY_CSS": "\n".join(styles), "FONTS": fonts, "MOTION": _asset(os.path.join("kit", "motion.css")), "ENGINE_CSS": _asset("engine.css") + (_asset("elegant.css") if mood == "elegant" else ""),
         "LABELS": json.dumps(labels, ensure_ascii=False).replace("<", "\\u003c"), "ENGINE_JS": _asset("engine.js"),
-        "SHARE_CSS": _asset("share.css") if kind == "personal" else "",
+        "SHARE_CSS": (_asset("share.css") + (_asset("share-elegant.css") if mood == "elegant" else "")) if kind == "personal" else "",
         "SHARE_JS": "<script>\n%s</script>" % _asset("share.js") if kind == "personal" else "",
     }
     if memory:
@@ -377,7 +462,8 @@ def cmd_build(args):
     fonts, used = kit.font_css("\n".join(styles + stories + extras + shared))
     problems += wiring(stories, extras, shared)
     if not args.plain:
-        problems += flat(stories, extras, "\n".join(styles), used)
+        css = "\n".join(styles)
+        problems += flat(stories, extras, css, used) if args.mood == "playful" else calm(raw, stories, extras, css, used, args.from_memory, shared)
     labels = dict(LABELS.get(args.lang, LABELS["en"]))
     if args.kind == "work":
         labels = {k: v for k, v in labels.items() if k not in ("share", "working", "saved", "failed")}
@@ -385,7 +471,7 @@ def cmd_build(args):
         with open(os.path.expanduser(args.labels), encoding="utf-8") as fh:
             labels.update({k: str(v) for k, v in json.load(fh).items() if k in labels})
     title = args.title or "Year wrap %d" % args.year
-    page = assemble(styles, stories, args.kind, args.lang, title, labels, args.from_memory, extras, shared, fonts)
+    page = assemble(styles, stories, args.kind, args.lang, title, labels, args.from_memory, extras, shared, fonts, args.mood)
     never = _never(args.base)
     bad, look = inspect(page, args.kind, never or {})
     if problems or bad:
@@ -408,7 +494,7 @@ def cmd_build(args):
         target, len(stories), size, len(fonts) // 1024, ", ".join(used) or "none"))
     if size > 1000:
         print("REVIEW   over 1000 KB: fewer fonts, or less detail in scatter, pile and pattern")
-    print("Next: yearwrap.py look %s" % target)
+    print("Mood: %s. Next: yearwrap.py look %s" % (args.mood, target))
     return 0
 
 

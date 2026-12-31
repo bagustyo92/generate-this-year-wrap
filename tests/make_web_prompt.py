@@ -16,7 +16,7 @@ def render():
     with open(TARGET, encoding="utf-8") as fh:
         intro = fh.read().split(FENCE)[0]
     page = wrap.assemble(["/* STORY CSS HERE */"], ["<!-- STORIES HERE -->"], "personal", "en", "My year wrap",
-                         wrap.LABELS["en"], False)
+                         wrap.LABELS["en"], False, mood="elegant")
     share = wrap._asset("share.js")
     page = page.replace("<script>\n" + share + "</script>",
                         "<!-- SHARE-START -->\n<script>\n" + share + "</script>\n<!-- SHARE-END -->")

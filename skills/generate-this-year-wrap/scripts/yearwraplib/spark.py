@@ -30,6 +30,31 @@ HEROES = """an object from their year that grew legs|the food they would order a
 a weather event in shoes|a tiny official who takes the job too seriously|a snack that is afraid of being eaten|a vehicle with feelings|a plant with ambitions|a very old thing doing something new""".replace("\n", "|").split("|")
 
 
+# --- the elegant mood: quiet subjects, one drawing technique, few tones ---------------------------
+MOODS = ("elegant", "playful")
+SUBJECTS = """one lake seen at twelve moments|a single long thread that is knotted, woven and finally cut|bird migration over a map without names|a glasshouse, one plant per story
+the moon and what it does to water|a paper kite and the line that holds it|a string instrument taken apart, piece by piece|a moth collection, wings drawn from the data|a lighthouse and how far its beam reaches
+a coastline changing with the tide|seeds, from dormant to scattered|a spinning top losing and finding its balance|glass vessels filled to different heights|a flock of starlings folding in the air|a bicycle wheel, spokes and shadow
+a garden path of stepping stones|a night train seen only through its windows|dyed cloth hanging to dry|a sundial through one day|the inside of a shell|ink dropped in water|a bridge under construction, span by span
+a mobile that stays in balance|swimming lanes from above|contour lines of an island nobody has visited|a tree through one year, seen from the same bench|pebbles sorted by an unknown rule|a comet and its long return
+ceramic bowls and their cracks mended in gold|rain on a window, drop by drop|an orchard planted in rows|salt crystals growing|a fan opening one rib at a time|feathers, one per month|a pool table after the break|swallows on wires""".replace("\n", "|").split("|")
+DRAWINGS = """hairlines of one weight, no fills at all|flat shapes that overlap and mix where they cross (mix-blend-mode multiply)|engraving: parallel lines that swell and thin to make volume|one continuous line that never leaves the paper
+soft gradients inside sharp silhouettes|botanical plate: fine outline, pale wash slightly off the line|stipple: precise dots, denser in the shade|cut paper with one soft shadow|risograph in two inks, perfectly registered
+contour lines, like a survey map|translucent layers, like tracing paper|solid silhouettes against a large sky|isometric, thin edges and three tones per object|lines radiating from one exact centre""".replace("\n", "|").split("|")
+COMPOSITIONS = """the drawing runs off one edge, the text sits in the opposite corner|a horizon at one fifth, everything above it is air|very small in the exact middle, one line of text far below|a vertical thing at one third, text set beside it, low
+a number so large it becomes the landscape|a diagonal that leads the eye to the only number|the drawing fills the lower half, one short line above|text at the very bottom, drawing hanging from the top|seen straight from above, centred, the number inside
+an extreme close-up of a detail|two things far apart and the space between them is the point|a thin column down the page, one label per step""".replace("\n", "|").split("|")
+TONES = """ultramarine, sky and pale lilac, accent persimmon|bottle green, moss and mint, accent coral|plum, mauve and shell pink, accent chartreuse|petrol, teal and ice blue, accent marigold|saffron, apricot and butter, accent deep blue
+oxblood, rose and blush, accent turquoise|indigo, periwinkle and pale peach, accent vermilion|olive, pistachio and pale yellow, accent violet|cobalt, cornflower and warm pink, accent lemon|brick, salmon and sky blue, accent ink green
+aubergine, lavender and soft lime, accent tangerine|jade, celadon and pale rose, accent crimson|mustard, sand yellow and powder blue, accent aubergine|deep sea blue at the start warming to coral at the end, one tone per story|forest green in the morning, violet by the last story""".replace("\n", "|").split("|")
+QUIET = """one light goes on in the distance|a bird leaves and the wire swings back|the line redraws itself as something else|the water becomes still|one drop falls and the rings spread|the shadow turns to another hour|a closed thing opens, once
+the smallest thing in the picture turns out to be the user|the accent colour moves to another month|a second, dry sentence appears under the first|a petal lets go|the night shows its stars""".replace("\n", "|").split("|")
+SETTINGS = """Gloock + Figtree|Young Serif + Familjen Grotesk|Bodoni Moda + Jost|Brygada 1918 alone, two weights|Syne + Figtree|Bricolage Grotesque alone, light and bold|Familjen Grotesk alone|Jost alone, light and very large|Gloock + Jost
+Bodoni Moda + Familjen Grotesk|Young Serif alone|Brygada 1918 + Jost|Syne + Jost|Bricolage Grotesque + Brygada 1918""".replace("\n", "|").split("|")
+WITS = """a naturalist noting an unusual specimen|a museum label that knows more than it says|a weather report|a caption under an old photograph|a friend who raises one eyebrow
+a very short letter|stage directions|instructions for something simple|an astronomer's logbook|a proverb that is slightly wrong""".replace("\n", "|").split("|")
+
+
 def before(root):
     """First lines of earlier concept notes, so this run can avoid them."""
     out = []
@@ -47,10 +72,14 @@ def before(root):
 def cmd_spark(args):
     rnd = random.Random(args.seed) if args.seed else random.SystemRandom()
     from . import kit
-    display = [f for f in kit.FONTS if not kit.FONTS[f][2].startswith("text face")]
-    pick = {"World": rnd.sample(WORLDS, 5), "Energy": rnd.sample(ENERGIES, 3), "Material": rnd.sample(MATERIALS, 3),
-            "Camera": rnd.sample(CAMERAS, 2), "Hero": rnd.sample(HEROES, 3), "Palette": rnd.sample(PALETTES, 3), "Lettering": rnd.sample(display, 4)}
-    print("Cards for the %s wrap. Bend them until they fit this user; a card is a push, not an order.\n" % args.kind)
+    if args.mood == "elegant":
+        pick = {"Subject": rnd.sample(SUBJECTS, 6), "Drawing": rnd.sample(DRAWINGS, 4), "Page": rnd.sample(COMPOSITIONS, 6), "Tones": rnd.sample(TONES, 3),
+                "Voice": rnd.sample(WITS, 3), "Surprise": rnd.sample(QUIET, 3), "Type": rnd.sample(SETTINGS, 3)}
+    else:
+        display = [f for f in kit.FONTS if f not in kit.ELEGANT and not kit.FONTS[f][2].startswith("text face")]
+        pick = {"World": rnd.sample(WORLDS, 5), "Energy": rnd.sample(ENERGIES, 3), "Material": rnd.sample(MATERIALS, 3), "Camera": rnd.sample(CAMERAS, 2),
+                "Hero": rnd.sample(HEROES, 3), "Palette": rnd.sample(PALETTES, 3), "Lettering": rnd.sample(display, 4)}
+    print("%s cards for the %s wrap. Bend them until they fit this user; a card is a push, not an order.\n" % (args.mood.capitalize(), args.kind))
     for name, cards in pick.items():
         print("%-10s %s" % (name, ("\n" + " " * 11).join(c + (" (%s)" % kit.FONTS[c][2] if name == "Lettering" else "") for c in cards)))
     used = before(os.path.dirname(args.base))
